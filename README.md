@@ -6,10 +6,10 @@ El jar queda en `target/UHCCore-1.0.0.jar`. Copialo a la carpeta `plugins/` de t
 
 ## Comandos
 - `/team crear <nombre>` · `/team invitar <jugador>` · `/team aceptar` · `/team salir` · `/team lista`  (alias `/equipo`)
-- `/uhc pvp <on|off>` — activa/desactiva el PvP (OP)
-- `/uhc tprandom` — teletransporta a todos dentro del borde; los de un mismo equipo caen juntos (OP)
-- `/uhc reset` — reinicia kills y equipos (OP)
-- `/uhc reload` — recarga config.yml, incluida la scoreboard (OP)
+- `/uhc pvp <on|off>` — activa/desactiva el PvP.
+- `/uhc tprandom` — teletransporta a todos dentro del borde; los de un mismo equipo caen juntos.
+- `/uhc reset` — reinicia kills y equipos.
+- `/uhc reload` — recarga config.yml, incluida la scoreboard.
 
 ## Scoreboard
 Kills, equipo, estado del PvP, radio y centro del worldBorder, y distancia al borde.
