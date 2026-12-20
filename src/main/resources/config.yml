@@ -1,0 +1,19 @@
+# Titulo de la scoreboard (soporta codigos &)
+scoreboard-title: "&6&lUHC"
+
+# Estado del PvP al iniciar el servidor
+pvp-default: false
+
+# Si es false, los companeros de equipo no pueden danarse entre si
+friendly-fire: false
+
+# Maximo de jugadores por equipo
+max-team-size: 3
+
+# Distancia (en bloques) que se deja libre respecto al borde en /uhc tprandom
+tp-border-margin: 10
+
+# Probabilidades EXTRA al romper (o al decaer) hojas. 0.02 = 2%
+drops:
+  golden-apple-chance: 0.02
+  apple-chance: 0.05
