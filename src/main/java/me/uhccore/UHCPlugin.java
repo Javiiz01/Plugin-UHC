@@ -1,8 +1,7 @@
 package me.uhccore;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
@@ -14,7 +13,6 @@ import java.util.UUID;
 
 public final class UHCPlugin extends JavaPlugin {
 
-    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
     private static final String PREFIX = "&6[UHC] &r";
 
     private final Map<UUID, Integer> kills = new HashMap<>();
@@ -54,8 +52,8 @@ public final class UHCPlugin extends JavaPlugin {
         }
     }
 
-    public static Component color(String text) {
-        return LEGACY.deserialize(text);
+    public static String color(String text) {
+        return ChatColor.translateAlternateColorCodes('&', text);
     }
 
     public void send(CommandSender sender, String text) {

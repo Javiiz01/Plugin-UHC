@@ -49,10 +49,10 @@ public final class UHCCommand implements TabExecutor {
                 String v = args[1].toLowerCase(Locale.ROOT);
                 if (v.equals("on")) {
                     plugin.setPvp(true);
-                    Bukkit.broadcast(UHCPlugin.color("&6[UHC] &cEl PvP ha sido ACTIVADO."));
+                    Bukkit.broadcastMessage(UHCPlugin.color("&6[UHC] &cEl PvP ha sido ACTIVADO."));
                 } else if (v.equals("off")) {
                     plugin.setPvp(false);
-                    Bukkit.broadcast(UHCPlugin.color("&6[UHC] &aEl PvP ha sido DESACTIVADO."));
+                    Bukkit.broadcastMessage(UHCPlugin.color("&6[UHC] &aEl PvP ha sido DESACTIVADO."));
                 } else {
                     plugin.send(sender, "&cUso: /uhc pvp <on|off>");
                     return true;

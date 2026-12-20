@@ -1,7 +1,6 @@
 package me.uhccore;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -49,9 +48,8 @@ public final class GameListener implements Listener {
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) head.getItemMeta();
         // El perfil del jugador online incluye sus texturas (skin actual, tambien las personalizadas).
-        meta.setPlayerProfile(victim.getPlayerProfile());
-        meta.displayName(Component.text("Cabeza de " + victim.getName())
-                .decoration(TextDecoration.ITALIC, false));
+        meta.setOwnerProfile(victim.getPlayerProfile());
+        meta.setDisplayName(ChatColor.RESET + "Cabeza de " + victim.getName());
         head.setItemMeta(meta);
         victim.getWorld().dropItemNaturally(victim.getLocation(), head);
 

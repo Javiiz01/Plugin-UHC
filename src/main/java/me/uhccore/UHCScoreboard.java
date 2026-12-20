@@ -1,6 +1,5 @@
 package me.uhccore;
 
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.WorldBorder;
@@ -55,7 +54,7 @@ public final class UHCScoreboard {
 
     private Scoreboard create() {
         Scoreboard sb = Bukkit.getScoreboardManager().getNewScoreboard();
-        Component title = UHCPlugin.color(plugin.getConfig().getString("scoreboard-title", "&6&lUHC"));
+        String title = UHCPlugin.color(plugin.getConfig().getString("scoreboard-title", "&6&lUHC"));
         Objective obj = sb.registerNewObjective("uhc", Criteria.DUMMY, title);
         obj.setDisplaySlot(DisplaySlot.SIDEBAR);
         for (int i = 0; i < LINES; i++) {
@@ -103,7 +102,7 @@ public final class UHCScoreboard {
         for (int i = 0; i < LINES; i++) {
             Team t = sb.getTeam("line" + i);
             if (t != null) {
-                t.prefix(lines[i].isEmpty() ? Component.empty() : UHCPlugin.color(lines[i]));
+                t.setPrefix(lines[i].isEmpty() ? "" : UHCPlugin.color(lines[i]));
             }
         }
     }
