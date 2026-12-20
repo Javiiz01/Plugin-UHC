@@ -43,7 +43,7 @@ public final class GameListener implements Listener {
     /** Cabeza con la skin del jugador + conteo de kills. */
     @EventHandler
     public void onDeath(PlayerDeathEvent e) {
-        Player victim = e.getPlayer();
+        Player victim = e.getEntity()();
 
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) head.getItemMeta();
