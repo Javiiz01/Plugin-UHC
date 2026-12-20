@@ -1,5 +1,8 @@
-# Titulo de la scoreboard (soporta codigos &)
-scoreboard-title: "&6&lUHC"
+# ============================================================
+#  UHCCore - configuracion
+#  Los colores se escriben con &  (&a verde, &c rojo, &e amarillo, &l negrita...)
+#  Tras editar este archivo usa  /uhc reload  (no hace falta reiniciar).
+# ============================================================
 
 # Estado del PvP al iniciar el servidor
 pvp-default: false
@@ -17,3 +20,47 @@ tp-border-margin: 10
 drops:
   golden-apple-chance: 0.02
   apple-chance: 0.05
+
+scoreboard:
+  # Titulo de la scoreboard
+  title: "&6&lUHC"
+
+  # Lineas de arriba a abajo (maximo 15 lineas en total).
+  # Una linea vacia "" es un espacio en blanco.
+  # Placeholders disponibles:
+  #   %player%          nombre del jugador
+  #   %kills%           tus kills
+  #   %team%            nombre de tu equipo
+  #   %team_members%    (debe ir sola en su linea) lista a tus companeros, uno por linea
+  #   %pvp%             estado del PvP (se cambia mas abajo)
+  #   %border_radius%   radio del borde
+  #   %border_min_x% %border_max_x% %border_min_z% %border_max_z%   coordenadas exactas del borde
+  #   %border_center_x% %border_center_z%   centro del borde
+  #   %border_distance% distancia que te separa del borde
+  #   %online%          jugadores conectados
+  lines:
+    - "&7&m                    "
+    - "&eKills: &f%kills%"
+    - "&eEquipo: &b%team%"
+    - "&eCompaneros:"
+    - "%team_members%"
+    - ""
+    - "&ePvP: %pvp%"
+    - ""
+    - "&eBorde X: &f%border_min_x% &7a &f%border_max_x%"
+    - "&eBorde Z: &f%border_min_z% &7a &f%border_max_z%"
+    - "&eDist. borde: &f%border_distance%"
+    - "&7&m                    "
+
+  # Texto de %pvp%
+  pvp-on: "&aACTIVO"
+  pvp-off: "&cINACTIVO"
+
+  # Texto de %team% cuando no tienes equipo
+  no-team: "&7Ninguno"
+
+  # Formato de cada compañero en %team_members% (%player% = su nombre)
+  member-online: " &7- &f%player%"
+  member-offline: " &7- &8%player%"
+  # Lo que se muestra si no tienes companeros
+  no-members: " &7(nadie)"

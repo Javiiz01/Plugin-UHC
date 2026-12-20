@@ -36,7 +36,7 @@ public final class UHCCommand implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) {
-            plugin.send(sender, "&eUso: /uhc pvp <on|off> | /uhc tprandom | /uhc reset");
+            plugin.send(sender, "&eUso: /uhc pvp <on|off> | /uhc tprandom | /uhc reset | /uhc reload");
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
@@ -60,12 +60,17 @@ public final class UHCCommand implements TabExecutor {
                 plugin.scoreboard().updateAll();
             }
             case "tprandom" -> randomTeleport(sender);
+            case "reload" -> {
+                plugin.reloadConfig();
+                plugin.scoreboard().updateAll();
+                plugin.send(sender, "&aConfiguracion recargada.");
+            }
             case "reset" -> {
                 plugin.resetAll();
                 plugin.scoreboard().updateAll();
                 plugin.send(sender, "&aKills y equipos reiniciados.");
             }
-            default -> plugin.send(sender, "&eUso: /uhc pvp <on|off> | /uhc tprandom | /uhc reset");
+            default -> plugin.send(sender, "&eUso: /uhc pvp <on|off> | /uhc tprandom | /uhc reset | /uhc reload");
         }
         return true;
     }
@@ -124,7 +129,7 @@ public final class UHCCommand implements TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         if (args.length == 1) {
-            return List.of("pvp", "tprandom", "reset");
+            return List.of("pvp", "tprandom", "reset", "reload");
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("pvp")) {
             return List.of("on", "off");

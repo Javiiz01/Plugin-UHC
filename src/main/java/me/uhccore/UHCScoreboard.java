@@ -2,23 +2,26 @@ package me.uhccore;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.WorldBorder;
 import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
-import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Scoreboard lateral por jugador (sin parpadeo, usando prefijos de teams). */
+/** Scoreboard lateral por jugador, totalmente configurable desde config.yml. */
 public final class UHCScoreboard {
 
-    private static final int LINES = 9;
+    private static final int MAX_LINES = 15;
 
     private final UHCPlugin plugin;
     private final Map<UUID, Scoreboard> boards = new HashMap<>();
@@ -54,14 +57,11 @@ public final class UHCScoreboard {
 
     private Scoreboard create() {
         Scoreboard sb = Bukkit.getScoreboardManager().getNewScoreboard();
-        String title = UHCPlugin.color(plugin.getConfig().getString("scoreboard-title", "&6&lUHC"));
-        Objective obj = sb.registerNewObjective("uhc", Criteria.DUMMY, title);
+        Objective obj = sb.registerNewObjective("uhc", Criteria.DUMMY, "UHC");
         obj.setDisplaySlot(DisplaySlot.SIDEBAR);
-        for (int i = 0; i < LINES; i++) {
+        for (int i = 0; i < MAX_LINES; i++) {
             Team t = sb.registerNewTeam("line" + i);
-            String entry = entry(i);
-            t.addEntry(entry);
-            obj.getScore(entry).setScore(LINES - i);
+            t.addEntry(entry(i));
         }
         return sb;
     }
@@ -75,35 +75,101 @@ public final class UHCScoreboard {
         if (p.getScoreboard() != sb) {
             p.setScoreboard(sb);
         }
+        Objective obj = sb.getObjective("uhc");
+        if (obj == null) {
+            return;
+        }
+        obj.setDisplayName(UHCPlugin.color(plugin.getConfig().getString("scoreboard.title", "&6&lUHC")));
+
+        List<String> lines = buildLines(p);
+        for (int i = 0; i < MAX_LINES; i++) {
+            Team t = sb.getTeam("line" + i);
+            if (t == null) {
+                continue;
+            }
+            if (i < lines.size()) {
+                String text = UHCPlugin.color(lines.get(i));
+                if (text.length() > 64) {
+                    text = text.substring(0, 64);
+                }
+                t.setPrefix(text);
+                obj.getScore(entry(i)).setScore(lines.size() - i);
+            } else {
+                sb.resetScores(entry(i));
+            }
+        }
+    }
+
+    private List<String> buildLines(Player p) {
+        var cfg = plugin.getConfig();
+        List<String> template = cfg.getStringList("scoreboard.lines");
 
         TeamManager.UHCTeam team = plugin.teams().getTeam(p.getUniqueId());
-        String teamName = team == null ? "&7Ninguno" : "&b" + team.name();
+        String teamName = team == null ? cfg.getString("scoreboard.no-team", "&7Ninguno") : team.name();
+        String pvpText = plugin.isPvp()
+                ? cfg.getString("scoreboard.pvp-on", "&aACTIVO")
+                : cfg.getString("scoreboard.pvp-off", "&cINACTIVO");
 
         WorldBorder border = p.getWorld().getWorldBorder();
         Location c = border.getCenter();
         double radius = border.getSize() / 2.0;
         Location loc = p.getLocation();
-        int dist = (int) Math.max(0, radius - Math.max(
+        long dist = (long) Math.max(0, radius - Math.max(
                 Math.abs(loc.getX() - c.getX()),
                 Math.abs(loc.getZ() - c.getZ())));
 
-        String[] lines = {
-                "&7&m                    ",
-                "&eKills: &f" + plugin.getKills(p.getUniqueId()),
-                "&eEquipo: " + teamName,
-                "&ePvP: " + (plugin.isPvp() ? "&aACTIVO" : "&cINACTIVO"),
-                "",
-                "&eBorde: &f\u00b1" + Math.round(radius),
-                "&eCentro: &f" + Math.round(c.getX()) + ", " + Math.round(c.getZ()),
-                "&eDist. borde: &f" + dist,
-                "&7&m                    "
-        };
+        Map<String, String> vars = new HashMap<>();
+        vars.put("%player%", p.getName());
+        vars.put("%kills%", String.valueOf(plugin.getKills(p.getUniqueId())));
+        vars.put("%team%", teamName);
+        vars.put("%pvp%", pvpText);
+        vars.put("%border_radius%", String.valueOf(Math.round(radius)));
+        vars.put("%border_min_x%", String.valueOf(Math.round(c.getX() - radius)));
+        vars.put("%border_max_x%", String.valueOf(Math.round(c.getX() + radius)));
+        vars.put("%border_min_z%", String.valueOf(Math.round(c.getZ() - radius)));
+        vars.put("%border_max_z%", String.valueOf(Math.round(c.getZ() + radius)));
+        vars.put("%border_center_x%", String.valueOf(Math.round(c.getX())));
+        vars.put("%border_center_z%", String.valueOf(Math.round(c.getZ())));
+        vars.put("%border_distance%", String.valueOf(dist));
+        vars.put("%online%", String.valueOf(Bukkit.getOnlinePlayers().size()));
 
-        for (int i = 0; i < LINES; i++) {
-            Team t = sb.getTeam("line" + i);
-            if (t != null) {
-                t.setPrefix(lines[i].isEmpty() ? "" : UHCPlugin.color(lines[i]));
+        List<String> out = new ArrayList<>();
+        for (String raw : template) {
+            if (raw.trim().equals("%team_members%")) {
+                out.addAll(memberLines(p, team));
+                continue;
+            }
+            String line = raw;
+            for (Map.Entry<String, String> e : vars.entrySet()) {
+                line = line.replace(e.getKey(), e.getValue());
+            }
+            out.add(line);
+        }
+        if (out.size() > MAX_LINES) {
+            out = new ArrayList<>(out.subList(0, MAX_LINES));
+        }
+        return out;
+    }
+
+    private List<String> memberLines(Player viewer, TeamManager.UHCTeam team) {
+        var cfg = plugin.getConfig();
+        List<String> result = new ArrayList<>();
+        if (team != null) {
+            for (UUID id : team.members()) {
+                if (id.equals(viewer.getUniqueId())) {
+                    continue;
+                }
+                OfflinePlayer op = Bukkit.getOfflinePlayer(id);
+                String name = op.getName() != null ? op.getName() : "???";
+                String format = op.isOnline()
+                        ? cfg.getString("scoreboard.member-online", " &7- &f%player%")
+                        : cfg.getString("scoreboard.member-offline", " &7- &8%player%");
+                result.add(format.replace("%player%", name));
             }
         }
+        if (result.isEmpty()) {
+            result.add(cfg.getString("scoreboard.no-members", " &7(nadie)"));
+        }
+        return result;
     }
 }
