@@ -16,7 +16,7 @@ To add a language, copy `en.yml` to `lang/<code>.yml`, translate it and set `lan
 - Invitations arrive with an **[ACCEPT]** button in chat: click it to join.
 - `/tc <message>` sends a message to your team only. `/tc` alone toggles team chat mode.
 
-## Admin commands (OP)
+## Admin commands
 - `/uhc start` — spread everyone, freeze, count down and start the game
 - `/uhc stop` — stop the game
 - `/uhc pvp on` enables PvP · `/uhc pvp off` disables it
