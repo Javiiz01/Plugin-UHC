@@ -1,31 +1,21 @@
 package me.uhccore;
 
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Tag;
 import org.bukkit.World;
-import org.bukkit.WorldBorder;
-import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 
 public final class UHCCommand implements TabExecutor {
 
-    private static final Set<Material> UNSAFE = Set.of(
-            Material.MAGMA_BLOCK, Material.CACTUS, Material.FIRE, Material.SOUL_FIRE,
-            Material.CAMPFIRE, Material.SOUL_CAMPFIRE, Material.POWDER_SNOW,
-            Material.SWEET_BERRY_BUSH, Material.POINTED_DRIPSTONE);
+    private static final List<String> SUBCOMMANDS =
+            List.of("start", "stop", "pvp", "tprandom", "scenario", "reset", "reload");
+    private static final List<String> SCENARIOS = List.of("cutclean", "timebomb");
 
     private final UHCPlugin plugin;
 
@@ -33,106 +23,125 @@ public final class UHCCommand implements TabExecutor {
         this.plugin = plugin;
     }
 
+    private World worldFor(CommandSender sender) {
+        return sender instanceof Player p ? p.getWorld() : Bukkit.getWorlds().get(0);
+    }
+
+    private void help(CommandSender sender) {
+        plugin.send(sender, "&eComandos de administración:");
+        sender.sendMessage(UHCPlugin.color("&f/uhc start &7- Reparte, congela, cuenta atrás y empieza"));
+        sender.sendMessage(UHCPlugin.color("&f/uhc stop &7- Detiene la partida"));
+        sender.sendMessage(UHCPlugin.color("&f/uhc pvp <on|off> &7- on activa el PvP, off lo desactiva"));
+        sender.sendMessage(UHCPlugin.color("&f/uhc tprandom &7- Teletransporte aleatorio de todos"));
+        sender.sendMessage(UHCPlugin.color("&f/uhc scenario <cutclean|timebomb> [on|off] &7- Escenarios"));
+        sender.sendMessage(UHCPlugin.color("&f/uhc reset &7- Reinicia kills y equipos"));
+        sender.sendMessage(UHCPlugin.color("&f/uhc reload &7- Recarga la configuración"));
+    }
+
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 0) {
-            plugin.send(sender, "&eUso: /uhc pvp <on|off> | /uhc tprandom | /uhc reset | /uhc reload");
+            help(sender);
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "pvp" -> {
-                if (args.length < 2) {
-                    plugin.send(sender, "&eEl PvP esta " + (plugin.isPvp() ? "&aACTIVO" : "&cINACTIVO")
-                            + "&e. Uso: /uhc pvp <on|off>");
-                    return true;
+            case "start" -> {
+                String error = plugin.game().start(worldFor(sender));
+                if (error != null) {
+                    plugin.send(sender, error);
                 }
-                String v = args[1].toLowerCase(Locale.ROOT);
-                if (v.equals("on")) {
-                    plugin.setPvp(true);
-                    Bukkit.broadcastMessage(UHCPlugin.color("&6[UHC] &cEl PvP ha sido ACTIVADO."));
-                } else if (v.equals("off")) {
-                    plugin.setPvp(false);
-                    Bukkit.broadcastMessage(UHCPlugin.color("&6[UHC] &aEl PvP ha sido DESACTIVADO."));
+            }
+            case "stop" -> {
+                plugin.game().stop();
+                plugin.send(sender, "&ePartida detenida.");
+                plugin.scoreboard().updateAll();
+            }
+            case "pvp" -> {
+                boolean enable;
+                if (args.length < 2) {
+                    plugin.send(sender, "&eEl PvP está " + (plugin.isPvp() ? "&aACTIVO" : "&cINACTIVO")
+                            + "&e. Usa &f/uhc pvp on &epara activarlo o &f/uhc pvp off &epara desactivarlo.");
+                    return true;
+                } else if (args[1].equalsIgnoreCase("on")) {
+                    enable = true;
+                } else if (args[1].equalsIgnoreCase("off")) {
+                    enable = false;
                 } else {
                     plugin.send(sender, "&cUso: /uhc pvp <on|off>");
                     return true;
                 }
-                plugin.scoreboard().updateAll();
+                plugin.announcePvp(enable);
             }
-            case "tprandom" -> randomTeleport(sender);
-            case "reload" -> {
-                plugin.reloadConfig();
-                plugin.scoreboard().updateAll();
-                plugin.send(sender, "&aConfiguracion recargada.");
+            case "tprandom" -> {
+                int count = plugin.game().teleportAll(worldFor(sender));
+                if (count < 0) {
+                    plugin.send(sender, "&cEl tp random solo funciona en el overworld.");
+                } else {
+                    plugin.send(sender, "&aSe teletransportaron " + count + " jugadores.");
+                }
             }
+            case "scenario" -> scenario(sender, args);
             case "reset" -> {
                 plugin.resetAll();
                 plugin.scoreboard().updateAll();
                 plugin.send(sender, "&aKills y equipos reiniciados.");
             }
-            default -> plugin.send(sender, "&eUso: /uhc pvp <on|off> | /uhc tprandom | /uhc reset | /uhc reload");
+            case "reload" -> {
+                plugin.reloadConfig();
+                plugin.scoreboard().updateAll();
+                plugin.send(sender, "&aConfiguración recargada.");
+            }
+            default -> help(sender);
         }
         return true;
     }
 
-    private void randomTeleport(CommandSender sender) {
-        World world = sender instanceof Player p ? p.getWorld() : Bukkit.getWorlds().get(0);
-        if (world.getEnvironment() != World.Environment.NORMAL) {
-            plugin.send(sender, "&cEl tp random solo funciona en el overworld.");
+    private void scenario(CommandSender sender, String[] args) {
+        if (args.length < 2 || !SCENARIOS.contains(args[1].toLowerCase(Locale.ROOT))) {
+            plugin.send(sender, "&eEscenarios: &fcutclean&7 = " + state("cutclean")
+                    + "&e, &ftimebomb&7 = " + state("timebomb") + "&e. Uso: /uhc scenario <nombre> [on|off]");
             return;
         }
-        // Los companeros de equipo caen juntos en el mismo punto.
-        Map<String, Location> spots = new HashMap<>();
-        int count = 0;
-        for (Player target : Bukkit.getOnlinePlayers()) {
-            if (target.getGameMode() == GameMode.SPECTATOR) {
-                continue;
-            }
-            TeamManager.UHCTeam team = plugin.teams().getTeam(target.getUniqueId());
-            String key = team != null ? "t:" + team.name().toLowerCase() : "p:" + target.getUniqueId();
-            Location spot = spots.computeIfAbsent(key, k -> randomLocation(world));
-            Location dest = spot.clone();
-            dest.setYaw(target.getLocation().getYaw());
-            dest.setPitch(target.getLocation().getPitch());
-            target.teleport(dest);
-            count++;
+        String name = args[1].toLowerCase(Locale.ROOT);
+        boolean value;
+        if (args.length >= 3 && args[2].equalsIgnoreCase("on")) {
+            value = true;
+        } else if (args.length >= 3 && args[2].equalsIgnoreCase("off")) {
+            value = false;
+        } else {
+            value = !plugin.getConfig().getBoolean("scenarios." + name, false);
         }
-        plugin.send(sender, "&aSe teletransportaron " + count + " jugadores a posiciones aleatorias.");
+        plugin.getConfig().set("scenarios." + name, value);
+        plugin.broadcast("&eEscenario &f" + name + "&e: " + (value ? "&aACTIVADO" : "&cDESACTIVADO"));
     }
 
-    private Location randomLocation(World w) {
-        WorldBorder border = w.getWorldBorder();
-        Location c = border.getCenter();
-        double margin = plugin.getConfig().getDouble("tp-border-margin", 10);
-        double half = Math.max(1, border.getSize() / 2.0 - margin);
-        ThreadLocalRandom r = ThreadLocalRandom.current();
+    private String state(String name) {
+        return plugin.getConfig().getBoolean("scenarios." + name, false) ? "&aON" : "&cOFF";
+    }
 
-        for (int i = 0; i < 50; i++) {
-            int x = (int) Math.floor(c.getX() + r.nextDouble(-half, half));
-            int z = (int) Math.floor(c.getZ() + r.nextDouble(-half, half));
-            int y = w.getHighestBlockYAt(x, z);
-            Block ground = w.getBlockAt(x, y, z);
-            if (ground.isLiquid() || Tag.LEAVES.isTagged(ground.getType())
-                    || UNSAFE.contains(ground.getType())) {
-                continue;
+    private static List<String> filter(List<String> options, String prefix) {
+        List<String> out = new ArrayList<>();
+        for (String o : options) {
+            if (o.startsWith(prefix.toLowerCase(Locale.ROOT))) {
+                out.add(o);
             }
-            Location dest = new Location(w, x + 0.5, y + 1, z + 0.5);
-            if (!border.isInside(dest)) {
-                continue;
-            }
-            return dest;
         }
-        int y = w.getHighestBlockYAt(c.getBlockX(), c.getBlockZ());
-        return new Location(w, c.getX(), y + 1, c.getZ());
+        return out;
     }
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         if (args.length == 1) {
-            return List.of("pvp", "tprandom", "reset", "reload");
+            return filter(SUBCOMMANDS, args[0]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("pvp")) {
-            return List.of("on", "off");
+            return filter(List.of("on", "off"), args[1]);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("scenario")) {
+            return filter(SCENARIOS, args[1]);
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("scenario")) {
+            return filter(List.of("on", "off"), args[2]);
         }
         return List.of();
     }

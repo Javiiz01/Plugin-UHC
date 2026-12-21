@@ -1,46 +1,49 @@
 package me.uhccore;
 
 import org.bukkit.ChatColor;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Tag;
-import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.BlockBreakEvent;
-import org.bukkit.event.block.LeavesDecayEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class GameListener implements Listener {
 
     private final UHCPlugin plugin;
+    private final TimeBomb timeBomb;
 
     public GameListener(UHCPlugin plugin) {
         this.plugin = plugin;
+        this.timeBomb = new TimeBomb(plugin);
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
+        plugin.game().onJoin(e.getPlayer());
         plugin.scoreboard().update(e.getPlayer());
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
+        plugin.game().onQuit(e.getPlayer());
         plugin.scoreboard().remove(e.getPlayer());
     }
 
-    /** Cabeza con la skin del jugador + conteo de kills. */
+    /** Cabeza con skin, kills, coordenadas, TimeBomb y control de la partida. */
     @EventHandler
     public void onDeath(PlayerDeathEvent e) {
         Player victim = e.getEntity();
@@ -51,13 +54,63 @@ public final class GameListener implements Listener {
         meta.setOwnerProfile(victim.getPlayerProfile());
         meta.setDisplayName(ChatColor.RESET + "Cabeza de " + victim.getName());
         head.setItemMeta(meta);
-        victim.getWorld().dropItemNaturally(victim.getLocation(), head);
+
+        if (plugin.getConfig().getBoolean("scenarios.timebomb", false)) {
+            List<ItemStack> loot = new ArrayList<>(e.getDrops());
+            loot.add(head);
+            e.getDrops().clear();
+            timeBomb.spawn(victim, loot);
+        } else {
+            victim.getWorld().dropItemNaturally(victim.getLocation(), head);
+        }
 
         Player killer = victim.getKiller();
         if (killer != null && !killer.equals(victim)) {
             plugin.addKill(killer.getUniqueId());
         }
+
+        if (plugin.getConfig().getBoolean("death-coordinates", true)) {
+            Location l = victim.getLocation();
+            String msg = e.getDeathMessage();
+            if (msg != null) {
+                e.setDeathMessage(msg + UHCPlugin.color(" &7[" + l.getBlockX() + ", "
+                        + l.getBlockY() + ", " + l.getBlockZ() + "]"));
+            }
+        }
+
+        plugin.game().onDeath(victim);
         plugin.scoreboard().updateAll();
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent e) {
+        plugin.game().onRespawn(e);
+    }
+
+    /** Nadie recibe danio durante la cuenta atras. */
+    @EventHandler(ignoreCancelled = true)
+    public void onAnyDamage(EntityDamageEvent e) {
+        if (plugin.game().isStarting() && e.getEntity() instanceof Player) {
+            e.setCancelled(true);
+        }
+    }
+
+    /** Congela a los jugadores durante la cuenta atras (pueden mirar a su alrededor). */
+    @EventHandler
+    public void onMove(PlayerMoveEvent e) {
+        Player p = e.getPlayer();
+        if (!plugin.game().isFrozen(p.getUniqueId())) {
+            return;
+        }
+        Location from = e.getFrom();
+        Location to = e.getTo();
+        if (to == null) {
+            return;
+        }
+        if (from.getX() != to.getX() || from.getY() != to.getY() || from.getZ() != to.getZ()) {
+            e.setTo(new Location(from.getWorld(), from.getX(), from.getY(), from.getZ(),
+                    to.getYaw(), to.getPitch()));
+        }
     }
 
     /** Evita danio entre companeros si friendly-fire esta en false. */
@@ -83,40 +136,15 @@ public final class GameListener implements Listener {
         }
     }
 
-    /** Hojas rotas por un jugador: drops extra (no con tijeras). */
+    /** Chat de equipo (modo activado con /tc). */
     @EventHandler(ignoreCancelled = true)
-    public void onLeafBreak(BlockBreakEvent e) {
-        Block block = e.getBlock();
-        if (!Tag.LEAVES.isTagged(block.getType())) {
-            return;
-        }
+    public void onChat(AsyncPlayerChatEvent e) {
         Player p = e.getPlayer();
-        if (p.getGameMode() != GameMode.SURVIVAL && p.getGameMode() != GameMode.ADVENTURE) {
+        if (!plugin.teams().inChatMode(p.getUniqueId())) {
             return;
         }
-        if (p.getInventory().getItemInMainHand().getType() == Material.SHEARS) {
-            return;
-        }
-        extraLeafDrops(block);
-    }
-
-    /** Hojas que decaen solas al talar el arbol. */
-    @EventHandler(ignoreCancelled = true)
-    public void onLeafDecay(LeavesDecayEvent e) {
-        extraLeafDrops(e.getBlock());
-    }
-
-    private void extraLeafDrops(Block block) {
-        double golden = plugin.getConfig().getDouble("drops.golden-apple-chance", 0.02);
-        double apple = plugin.getConfig().getDouble("drops.apple-chance", 0.05);
-        World world = block.getWorld();
-        Location loc = block.getLocation().add(0.5, 0.5, 0.5);
-        ThreadLocalRandom r = ThreadLocalRandom.current();
-        if (r.nextDouble() < golden) {
-            world.dropItemNaturally(loc, new ItemStack(Material.GOLDEN_APPLE));
-        }
-        if (r.nextDouble() < apple) {
-            world.dropItemNaturally(loc, new ItemStack(Material.APPLE));
-        }
+        e.setCancelled(true);
+        String message = e.getMessage();
+        plugin.getServer().getScheduler().runTask(plugin, () -> plugin.teams().sendTeamChat(p, message));
     }
 }

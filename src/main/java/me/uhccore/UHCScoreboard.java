@@ -132,6 +132,11 @@ public final class UHCScoreboard {
         vars.put("%border_center_z%", String.valueOf(Math.round(c.getZ())));
         vars.put("%border_distance%", String.valueOf(dist));
         vars.put("%online%", String.valueOf(Bukkit.getOnlinePlayers().size()));
+        vars.put("%time%", plugin.game().timeText());
+        vars.put("%pvp_timer%", plugin.game().pvpTimerText());
+        vars.put("%border_timer%", plugin.game().borderTimerText());
+        vars.put("%alive%", String.valueOf(plugin.game().aliveCount()));
+        vars.put("%alive_teams%", String.valueOf(plugin.game().aliveTeamCount()));
 
         List<String> out = new ArrayList<>();
         for (String raw : template) {
@@ -162,7 +167,7 @@ public final class UHCScoreboard {
                 OfflinePlayer op = Bukkit.getOfflinePlayer(id);
                 String name = op.getName() != null ? op.getName() : "???";
                 String format = op.isOnline()
-                        ? cfg.getString("scoreboard.member-online", " &7- &f%player%")
+                        ? cfg.getString("scoreboard.member-online", " &7- &a%player%")
                         : cfg.getString("scoreboard.member-offline", " &7- &8%player%");
                 result.add(format.replace("%player%", name));
             }

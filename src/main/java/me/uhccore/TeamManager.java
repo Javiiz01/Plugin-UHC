@@ -10,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class TeamManager {
 
@@ -46,6 +47,8 @@ public final class TeamManager {
     private final Map<String, UHCTeam> teams = new LinkedHashMap<>();
     private final Map<UUID, UHCTeam> byPlayer = new HashMap<>();
     private final Map<UUID, Invite> invites = new HashMap<>();
+    // Se consulta desde el hilo asincrono del chat, por eso es concurrente.
+    private final Set<UUID> chatMode = ConcurrentHashMap.newKeySet();
 
     public TeamManager(UHCPlugin plugin) {
         this.plugin = plugin;
@@ -68,14 +71,24 @@ public final class TeamManager {
         return Math.max(1, plugin.getConfig().getInt("max-team-size", 3));
     }
 
-    /** Cada metodo devuelve null si todo salio bien, o un mensaje de error. */
+    /** Nombre del equipo que invito a este jugador (invitacion vigente), o null. */
+    public String pendingInviteTeam(UUID id) {
+        Invite inv = invites.get(id);
+        if (inv == null || inv.expiresAt() < System.currentTimeMillis()) {
+            return null;
+        }
+        UHCTeam team = teams.get(inv.teamKey());
+        return team == null ? null : team.name();
+    }
+
+    // Cada metodo devuelve null si todo salio bien, o un mensaje de error.
 
     public String create(Player p, String name) {
         if (!name.matches("[A-Za-z0-9_]{1,16}")) {
-            return "&cEl nombre solo puede tener letras, numeros y _ (maximo 16).";
+            return "&cEl nombre solo puede tener letras, números y _ (máximo 16).";
         }
         if (byPlayer.containsKey(p.getUniqueId())) {
-            return "&cYa estas en un equipo. Usa /team salir primero.";
+            return "&cYa estás en un equipo. Usa /team leave primero.";
         }
         String key = name.toLowerCase();
         if (teams.containsKey(key)) {
@@ -90,54 +103,61 @@ public final class TeamManager {
     public String invite(Player leader, Player target) {
         UHCTeam team = byPlayer.get(leader.getUniqueId());
         if (team == null) {
-            return "&cNo estas en ningun equipo.";
+            return "&cNo estás en ningún equipo.";
         }
         if (!team.leader().equals(leader.getUniqueId())) {
-            return "&cSolo el lider del equipo puede invitar.";
+            return "&cSolo el líder del equipo puede invitar.";
         }
         if (target.equals(leader)) {
             return "&cNo puedes invitarte a ti mismo.";
         }
         if (byPlayer.containsKey(target.getUniqueId())) {
-            return "&c" + target.getName() + " ya esta en un equipo.";
+            return "&c" + target.getName() + " ya está en un equipo.";
         }
         if (team.members().size() >= maxSize()) {
-            return "&cTu equipo esta lleno (maximo " + maxSize() + ").";
+            return "&cTu equipo está lleno (máximo " + maxSize() + ").";
         }
         invites.put(target.getUniqueId(),
                 new Invite(team.name().toLowerCase(), System.currentTimeMillis() + INVITE_MILLIS));
         return null;
     }
 
-    public String accept(Player p) {
-        Invite inv = invites.remove(p.getUniqueId());
+    /** wanted = nombre del equipo (opcional). Si es null se acepta la invitacion pendiente. */
+    public String accept(Player p, String wanted) {
+        Invite inv = invites.get(p.getUniqueId());
         if (inv == null || inv.expiresAt() < System.currentTimeMillis()) {
+            invites.remove(p.getUniqueId());
             return "&cNo tienes invitaciones pendientes (duran 60 segundos).";
         }
+        if (wanted != null && !wanted.equalsIgnoreCase(inv.teamKey())) {
+            return "&cEsa invitación no es de ese equipo.";
+        }
+        invites.remove(p.getUniqueId());
         if (byPlayer.containsKey(p.getUniqueId())) {
-            return "&cYa estas en un equipo.";
+            return "&cYa estás en un equipo.";
         }
         UHCTeam team = teams.get(inv.teamKey());
         if (team == null) {
             return "&cEse equipo ya no existe.";
         }
         if (team.members().size() >= maxSize()) {
-            return "&cEse equipo ya esta lleno.";
+            return "&cEse equipo ya está lleno.";
         }
         team.members().add(p.getUniqueId());
         byPlayer.put(p.getUniqueId(), team);
-        broadcast(team, "&a" + p.getName() + " se unio al equipo &f" + team.name() + "&a.");
+        broadcast(team, "&a" + p.getName() + " se unió al equipo &f" + team.name() + "&a.");
         return null;
     }
 
     public String leave(Player p) {
         UHCTeam team = byPlayer.get(p.getUniqueId());
         if (team == null) {
-            return "&cNo estas en ningun equipo.";
+            return "&cNo estás en ningún equipo.";
         }
+        chatMode.remove(p.getUniqueId());
         removeMember(team, p.getUniqueId());
         if (teams.containsKey(team.name().toLowerCase())) {
-            broadcast(team, "&e" + p.getName() + " salio del equipo.");
+            broadcast(team, "&e" + p.getName() + " salió del equipo.");
         }
         return null;
     }
@@ -161,9 +181,45 @@ public final class TeamManager {
         }
     }
 
+    // ---------------------------------------------------------------- chat de equipo
+
+    /** Activa/desactiva el modo chat de equipo. Devuelve el nuevo estado. */
+    public boolean toggleChat(UUID id) {
+        if (chatMode.remove(id)) {
+            return false;
+        }
+        chatMode.add(id);
+        return true;
+    }
+
+    public boolean inChatMode(UUID id) {
+        return chatMode.contains(id);
+    }
+
+    public void sendTeamChat(Player p, String message) {
+        UHCTeam team = byPlayer.get(p.getUniqueId());
+        if (team == null) {
+            chatMode.remove(p.getUniqueId());
+            plugin.send(p, "&cNo estás en ningún equipo.");
+            return;
+        }
+        String format = plugin.getConfig().getString("team-chat-format",
+                "&b[Equipo] &f%player%&7: &f%message%");
+        // Primero se colorea el formato y luego se inserta el mensaje, para que
+        // los jugadores no puedan usar codigos de color en el chat.
+        String line = UHCPlugin.color(format.replace("%player%", p.getName())).replace("%message%", message);
+        for (UUID id : team.members()) {
+            Player member = Bukkit.getPlayer(id);
+            if (member != null) {
+                member.sendMessage(line);
+            }
+        }
+    }
+
     public void clear() {
         teams.clear();
         byPlayer.clear();
         invites.clear();
+        chatMode.clear();
     }
 }

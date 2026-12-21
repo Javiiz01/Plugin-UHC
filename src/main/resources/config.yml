@@ -2,6 +2,7 @@
 #  UHCCore - configuracion
 #  Los colores se escriben con &  (&a verde, &c rojo, &e amarillo, &l negrita...)
 #  Tras editar este archivo usa  /uhc reload  (no hace falta reiniciar).
+#  Excepcion: la receta de la cabeza dorada se registra al iniciar el servidor.
 # ============================================================
 
 # Estado del PvP al iniciar el servidor
@@ -13,54 +14,126 @@ friendly-fire: false
 # Maximo de jugadores por equipo
 max-team-size: 3
 
-# Distancia (en bloques) que se deja libre respecto al borde en /uhc tprandom
+# Distancia (en bloques) que se deja libre respecto al borde en el tp random
 tp-border-margin: 10
 
-# Probabilidades EXTRA al romper (o al decaer) hojas. 0.02 = 2%
+# Mostrar las coordenadas del cadaver en el mensaje de muerte
+death-coordinates: true
+
+# Formato del chat de equipo (/tc). Placeholders: %player% %message%
+team-chat-format: "&b[Equipo] &f%player%&7: &f%message%"
+
+# ---------------- Partida (/uhc start) ----------------
+game:
+  # Segundos de cuenta atras (los jugadores ya estan repartidos y congelados)
+  start-countdown: 10
+  # Minutos desde el inicio hasta que se activa el PvP
+  pvp-enable-minutes: 20
+  # Minutos que tiene un jugador desconectado para volver antes de ser eliminado
+  reconnect-minutes: 5
+  # Desactiva la regeneracion natural durante la partida (solo curan manzanas doradas y pociones)
+  disable-natural-regen: true
+  # Al morir en partida, pasa a modo espectador
+  spectator-on-death: true
+  # Vaciar el inventario de todos al empezar
+  clear-inventory-on-start: false
+  # Tamano del borde al empezar. 0 = no cambiarlo
+  initial-border-size: 0
+
+# ---------------- Borde ----------------
+border:
+  # Minutos desde el inicio hasta que el borde empieza a achicarse
+  shrink-start-minutes: 45
+  # Minutos que tarda en llegar al tamano final
+  shrink-duration-minutes: 30
+  # Tamano final del borde (diametro, en bloques)
+  final-size: 100
+  # Alerta en pantalla cuando empieza a achicarse
+  alert-title: "&c&lEL BORDE SE ACHICA!"
+  alert-subtitle: "&eMuevete hacia el centro"
+
+# ---------------- Sonidos ----------------
+# Usa el nombre de Minecraft (por ejemplo entity.ender_dragon.growl). Pon "none" para silenciar.
+sounds:
+  pvp-enabled: "entity.ender_dragon.growl"
+  pvp-disabled: "block.note_block.pling"
+  border-shrink: "entity.wither.spawn"
+  countdown: "block.note_block.hat"
+  start: "entity.player.levelup"
+
+# ---------------- Escenarios ----------------
+# Se pueden cambiar en vivo con /uhc scenario <nombre> [on|off]
+# (el cambio por comando dura hasta el proximo /uhc reload o reinicio)
+scenarios:
+  cutclean: true
+  timebomb: false
+
+cutclean:
+  # Minerales ya fundidos (hierro, oro, cobre y restos antiguos)
+  ores: true
+  # Comida de los animales ya cocinada
+  food: true
+
+timebomb:
+  # Segundos hasta que explota el cofre del muerto
+  seconds: 30
+  explosion-power: 4.0
+  # Si la explosion rompe bloques
+  break-blocks: true
+
+# ---------------- Cabeza dorada ----------------
+# Receta: 8 lingotes de oro alrededor de una cabeza de jugador (en el centro).
+# El resultado es una manzana dorada que ademas da regeneracion extra.
+golden-head:
+  enabled: true
+  name: "&6Cabeza Dorada"
+  regeneration-seconds: 10
+  # 0 = nivel I, 1 = nivel II, 2 = nivel III
+  regeneration-amplifier: 2
+
+# ---------------- Hojas ----------------
 drops:
   golden-apple-chance: 0.02
   apple-chance: 0.05
 
+# ---------------- Scoreboard ----------------
 scoreboard:
-  # Titulo de la scoreboard
   title: "&6&lUHC"
 
-  # Lineas de arriba a abajo (maximo 15 lineas en total).
-  # Una linea vacia "" es un espacio en blanco.
-  # Placeholders disponibles:
-  #   %player%          nombre del jugador
-  #   %kills%           tus kills
-  #   %team%            nombre de tu equipo
-  #   %team_members%    (debe ir sola en su linea) lista a tus companeros, uno por linea
-  #   %pvp%             estado del PvP (se cambia mas abajo)
-  #   %border_radius%   radio del borde
-  #   %border_min_x% %border_max_x% %border_min_z% %border_max_z%   coordenadas exactas del borde
-  #   %border_center_x% %border_center_z%   centro del borde
-  #   %border_distance% distancia que te separa del borde
-  #   %online%          jugadores conectados
+  # Lineas de arriba a abajo (maximo 15). "" = linea en blanco.
+  # Placeholders:
+  #   %player%  %kills%  %team%  %online%
+  #   %team_members%   (debe ir sola en su linea) tus companeros, uno por linea
+  #   %pvp%            estado del PvP        %pvp_timer%     tiempo que falta para el PvP
+  #   %time%           tiempo de partida     %border_timer%  tiempo que falta para que se achique el borde
+  #   %alive%          jugadores vivos       %alive_teams%   equipos vivos
+  #   %border_radius% %border_min_x% %border_max_x% %border_min_z% %border_max_z%
+  #   %border_center_x% %border_center_z% %border_distance%
   lines:
     - "&7&m                    "
     - "&eKills: &f%kills%"
     - "&eEquipo: &b%team%"
-    - "&eCompaneros:"
+    - "&eCompañeros:"
     - "%team_members%"
-    - ""
-    - "&ePvP: %pvp%"
-    - ""
+    - "&ePvP: %pvp% &7(&f%pvp_timer%&7)"
+    - "&eBorde en: &f%border_timer%"
+    - "&eVivos: &f%alive% &7| &eEquipos: &f%alive_teams%"
+    - "&eTiempo: &f%time%"
     - "&eBorde X: &f%border_min_x% &7a &f%border_max_x%"
     - "&eBorde Z: &f%border_min_z% &7a &f%border_max_z%"
     - "&eDist. borde: &f%border_distance%"
     - "&7&m                    "
 
-  # Texto de %pvp%
   pvp-on: "&aACTIVO"
   pvp-off: "&cINACTIVO"
-
+  # Texto de %pvp_timer% cuando el PvP ya esta activo
+  pvp-timer-active: "&aActivo"
+  # Texto de %border_timer% mientras se achica / cuando termino
+  border-shrinking: "&cEncogiendo"
+  border-finished: "&7Final"
   # Texto de %team% cuando no tienes equipo
   no-team: "&7Ninguno"
-
-  # Formato de cada compañero en %team_members% (%player% = su nombre)
-  member-online: " &7- &f%player%"
+  # Formato de cada companero (%player% = nombre). Conectado = verde por defecto
+  member-online: " &7- &a%player%"
   member-offline: " &7- &8%player%"
-  # Lo que se muestra si no tienes companeros
   no-members: " &7(nadie)"
