@@ -13,9 +13,14 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Escenario TimeBomb: el muerto deja cofres con su botin que explotan pasado un tiempo. */
 public final class TimeBomb {
+
+    private static final Set<Material> REPLACEABLE = Set.of(
+            Material.SHORT_GRASS, Material.TALL_GRASS, Material.FERN, Material.LARGE_FERN,
+            Material.DEAD_BUSH, Material.VINE, Material.SNOW);
 
     private final UHCPlugin plugin;
 
@@ -28,7 +33,7 @@ public final class TimeBomb {
         if (b.getY() < w.getMinHeight() || b.getY() >= w.getMaxHeight()) {
             return false;
         }
-        return b.getType().isAir() || b.isLiquid() || b.isReplaceable();
+        return b.getType().isAir() || b.isLiquid() || REPLACEABLE.contains(b.getType());
     }
 
     public void spawn(Player victim, List<ItemStack> loot) {
