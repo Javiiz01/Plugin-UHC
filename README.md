@@ -8,7 +8,7 @@ The jar is created at `target/UHCCore-1.0.0.jar`. Copy it to the server's `plugi
 ## Languages
 `plugins/UHCCore/lang/en.yml` (English) and `es.yml` (Español) are created on first start.
 Choose one with `language: en` / `language: es` in `config.yml`, then `/uhc reload`.
-Messages, titles and the whole scoreboard (lines, colors) are edited in the language file.
+Messages and titles are edited in the language file. Scoreboard colors/title are in `config.yml` (scoreboard section).
 To add a language, copy `en.yml` to `lang/<code>.yml`, translate it and set `language: <code>`.
 
 ## Player commands
@@ -16,11 +16,11 @@ To add a language, copy `en.yml` to `lang/<code>.yml`, translate it and set `lan
 - Invitations arrive with an **[ACCEPT]** button in chat: click it to join.
 - `/tc <message>` sends a message to your team only. `/tc` alone toggles team chat mode.
 
-## Admin commands
+## Admin commands (OP)
 - `/uhc start` — spread everyone, freeze, count down and start the game
 - `/uhc stop` — stop the game
 - `/uhc pvp on` enables PvP · `/uhc pvp off` disables it
 - `/uhc tprandom` — random teleport for everyone
 - `/uhc scenario <cutclean|timebomb> [on|off]`
-- `/uhc reset` (everything) · `/uhc reset kills` · `/uhc reset teams` · `/uhc reset all`
+- `/uhc reset kills` · `/uhc reset teams`
 - `/uhc reload` — reload config.yml and the language files

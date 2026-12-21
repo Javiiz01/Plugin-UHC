@@ -14,14 +14,31 @@ import org.bukkit.scoreboard.Team;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Scoreboard lateral por jugador. Los textos y lineas se editan en los archivos de idioma. */
 public final class UHCScoreboard {
 
     private static final int MAX_LINES = 15;
+
+    /** Colores configurables (config.yml > scoreboard.colors): token -> {clave, valor por defecto}. */
+    private static final Map<String, String[]> COLORS = new LinkedHashMap<>();
+
+    static {
+        COLORS.put("%c_label%", new String[]{"label", "&e"});
+        COLORS.put("%c_value%", new String[]{"value", "&f"});
+        COLORS.put("%c_team%", new String[]{"team", "&b"});
+        COLORS.put("%c_on%", new String[]{"active", "&a"});
+        COLORS.put("%c_off%", new String[]{"inactive", "&c"});
+        COLORS.put("%c_member_on%", new String[]{"member-online", "&a"});
+        COLORS.put("%c_member_off%", new String[]{"member-offline", "&8"});
+        COLORS.put("%c_muted%", new String[]{"muted", "&7"});
+    }
 
     private final UHCPlugin plugin;
     private final Map<UUID, Scoreboard> boards = new HashMap<>();
@@ -79,7 +96,8 @@ public final class UHCScoreboard {
         if (obj == null) {
             return;
         }
-        obj.setDisplayName(UHCPlugin.color(plugin.tr("scoreboard.title")));
+        obj.setDisplayName(UHCPlugin.color(plugin.getConfig().getString("scoreboard.title", "&6&lUHC")));
+        syncNametags(sb);
 
         List<String> lines = buildLines(p);
         for (int i = 0; i < MAX_LINES; i++) {
@@ -101,7 +119,11 @@ public final class UHCScoreboard {
     }
 
     private List<String> buildLines(Player p) {
-        List<String> template = plugin.lang().list("scoreboard.lines");
+        // Si config.yml define sus propias lineas se usan esas; si no, las del archivo de idioma.
+        List<String> template = plugin.getConfig().getStringList("scoreboard.lines");
+        if (template.isEmpty()) {
+            template = plugin.lang().list("scoreboard.lines");
+        }
 
         TeamManager.UHCTeam team = plugin.teams().getTeam(p.getUniqueId());
         String teamName = team == null ? plugin.tr("scoreboard.no-team") : team.name();
@@ -158,7 +180,64 @@ public final class UHCScoreboard {
         if (out.size() > MAX_LINES) {
             out = new ArrayList<>(out.subList(0, MAX_LINES));
         }
-        return out;
+        List<String> colored = new ArrayList<>();
+        for (String line : out) {
+            colored.add(applyColors(line));
+        }
+        return colored;
+    }
+
+    private String applyColors(String text) {
+        String result = text;
+        for (Map.Entry<String, String[]> e : COLORS.entrySet()) {
+            String value = plugin.getConfig().getString("scoreboard.colors." + e.getValue()[0], e.getValue()[1]);
+            result = result.replace(e.getKey(), value);
+        }
+        return result;
+    }
+
+    /**
+     * Muestra el equipo encima de la cabeza y en el tabulador, usando equipos del scoreboard
+     * de cada jugador (cada uno ve los equipos de todos).
+     */
+    private void syncNametags(Scoreboard sb) {
+        Map<String, Team> stale = new HashMap<>();
+        for (Team t : sb.getTeams()) {
+            if (t.getName().startsWith("ut")) {
+                stale.put(t.getName(), t);
+            }
+        }
+        if (plugin.getConfig().getBoolean("nametag.enabled", true)) {
+            for (TeamManager.UHCTeam ut : plugin.teams().all()) {
+                String key = "ut" + Integer.toHexString(ut.name().toLowerCase().hashCode());
+                Team bt = sb.getTeam(key);
+                if (bt == null) {
+                    bt = sb.registerNewTeam(key);
+                }
+                stale.remove(key);
+                bt.setPrefix(UHCPlugin.color(plugin.tr("nametag.prefix", "team", ut.name())));
+                Set<String> wanted = new HashSet<>();
+                for (UUID id : ut.members()) {
+                    Player member = Bukkit.getPlayer(id);
+                    if (member != null) {
+                        wanted.add(member.getName());
+                    }
+                }
+                for (String entry : new ArrayList<>(bt.getEntries())) {
+                    if (!wanted.contains(entry)) {
+                        bt.removeEntry(entry);
+                    }
+                }
+                for (String name : wanted) {
+                    if (!bt.hasEntry(name)) {
+                        bt.addEntry(name);
+                    }
+                }
+            }
+        }
+        for (Team t : stale.values()) {
+            t.unregister();
+        }
     }
 
     private List<String> memberLines(Player viewer, TeamManager.UHCTeam team) {

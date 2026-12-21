@@ -24,6 +24,34 @@ tp-border-margin: 10
 # Show the corpse coordinates in the death message
 death-coordinates: true
 
+# ---------------- Scoreboard ----------------
+scoreboard:
+  title: "&6&lUHC"
+  # Colors used by the scoreboard lines (the lines live in lang/<language>.yml and use
+  # %c_label%, %c_value%, %c_team%, %c_on%, %c_off%, %c_member_on%, %c_member_off%, %c_muted%)
+  colors:
+    label: "&e"          # texts like "Kills:", "Team:"
+    value: "&f"          # numbers and values
+    team: "&b"           # team name
+    active: "&a"        # PvP active, good state
+    inactive: "&c"      # PvP inactive, border shrinking
+    member-online: "&a"  # connected teammates
+    member-offline: "&8" # disconnected teammates
+    muted: "&7"          # secondary text
+  # Optional: write your own lines here to replace the ones from the language file.
+  # Leave it as [] to use the language file. You can use any color code and the placeholders
+  # (%kills% %team% %team_members% %pvp% %time% %border_timer% %alive% %alive_teams%
+  #  %border_radius% %border_distance% %border_center_x% %border_center_z% ...).
+  # Example:
+  #   lines:
+  #     - "&eKills: &f%kills%"
+  #     - "&eTeam: &b%team%"
+  lines: []
+
+# ---------------- Team above the head and in the tab list ----------------
+nametag:
+  enabled: true
+
 # ---------------- Game (/uhc start) ----------------
 game:
   # Countdown seconds (players are already spread out and frozen)
@@ -34,7 +62,8 @@ game:
   reconnect-minutes: 5
   # Disable natural regeneration during the game (only golden apples and potions heal)
   disable-natural-regen: true
-  # Dead players become spectators
+  # When a player dies they become a spectator (works in any moment, not only during a game).
+  # Set to false to let them respawn normally. /uhc start puts them back in the game.
   spectator-on-death: true
   # Clear everyone's inventory when the game starts
   clear-inventory-on-start: false

@@ -86,19 +86,20 @@ uhc:
     - "&f/uhc pvp <on|off> &7- on enables PvP, off disables it"
     - "&f/uhc tprandom &7- Random teleport for everyone"
     - "&f/uhc scenario <cutclean|timebomb> [on|off] &7- Scenarios"
-    - "&f/uhc reset [kills|teams|all] &7- Reset kills and/or teams (no argument: everything)"
+    - "&f/uhc reset <kills|teams> &7- Reset kills or teams"
     - "&f/uhc reload &7- Reload the configuration and language"
   stopped: "&eGame stopped."
   pvp-status: "&ePvP is currently {state}&e. Use &f/uhc pvp on &eto enable it or &f/uhc pvp off &eto disable it."
+  pvp-state-on: "&aACTIVE"
+  pvp-state-off: "&cINACTIVE"
   pvp-usage: "&cUsage: /uhc pvp <on|off>"
   tp-overworld: "&cRandom teleport only works in the overworld."
   tp-done: "&aTeleported {count} players."
   scenario-status: "&eScenarios: &fcutclean&7 = {cutclean}&e, &ftimebomb&7 = {timebomb}&e. Usage: /uhc scenario <name> [on|off]"
   scenario-changed: "&eScenario &f{name}&e: {state}"
-  reset-usage: "&cUsage: /uhc reset [kills|teams|all]"
+  reset-usage: "&cUsage: /uhc reset <kills|teams>"
   reset-kills: "&aKills reset."
   reset-teams: "&aTeams reset."
-  reset-all: "&aKills and teams reset."
 
 game:
   already-running: "&cA game is already in progress. Use /uhc stop to stop it."
@@ -126,9 +127,12 @@ timebomb:
   warning: "&c{player}'s chest explodes in &f{seconds}s &7({x}, {y}, {z})"
   hologram: "&c&l{seconds}s"
 
+nametag:
+  prefix: "&b[{team}] &r"
+
 scoreboard:
-  title: "&6&lUHC"
-  # Lines from top to bottom (max 15). "" = blank line.
+  # Lines from top to bottom (max 15). "" = blank line. Colors are set in config.yml > scoreboard.colors
+  # (%c_label% %c_value% %c_team% %c_on% %c_off% %c_member_on% %c_member_off% %c_muted%).
   # Placeholders:
   #   %player% %kills% %team% %online%
   #   %team_members%   (must be alone on its line) your teammates, one per line
@@ -138,27 +142,25 @@ scoreboard:
   #   %border_radius% %border_min_x% %border_max_x% %border_min_z% %border_max_z%
   #   %border_center_x% %border_center_z% %border_distance%
   lines:
-    - "&eKills: &f%kills%"
-    - ""
-    - "&eTeam: &b%team%"
+    - "%c_label%Kills: %c_value%%kills%"
+    - "%c_label%Team: %c_team%%team%"
     - "%team_members%"
     - ""
-    - "&ePvP: %pvp%"
-    - "&eBorder in: &f%border_timer%"
-    - "&eTime: &f%time%"
+    - "%c_label%PvP: %pvp%"
+    - "%c_label%Border in: %c_value%%border_timer%"
+    - "%c_label%Time: %c_value%%time%"
     - ""
-    - "&eAlive: &f%alive% &7| &eTeams: &f%alive_teams%"
+    - "%c_label%Alive: %c_value%%alive% %c_muted%| %c_label%Teams: %c_value%%alive_teams%"
     - ""
-    - "&eBorder: &f%border_radius%"
-    - "&eCenter: &f%border_center_x%, %border_center_z%"
-    - "&eDistance: &f%border_distance%"
-  pvp-on: "&aACTIVE"
-  pvp-off: "&cINACTIVE"
-  pvp-off-timer: "&cINACTIVE &7(&f{time}&7)"
-  pvp-timer-active: "&aActive"
-  border-shrinking: "&cShrinking"
-  border-finished: "&7Final"
-  no-team: "&7None"
-  member-online: " &7- &a%player%"
-  member-offline: " &7- &8%player%"
-  no-members: " &7(nobody)"
+    - "%c_label%Border: %c_value%%border_radius%"
+    - "%c_label%Distance: %c_value%%border_distance%"
+  pvp-on: "%c_on%ACTIVE"
+  pvp-off: "%c_off%INACTIVE"
+  pvp-off-timer: "%c_off%INACTIVE %c_muted%(%c_value%{time}%c_muted%)"
+  pvp-timer-active: "%c_on%Active"
+  border-shrinking: "%c_off%Shrinking"
+  border-finished: "%c_muted%Final"
+  no-team: "%c_muted%None"
+  member-online: " %c_muted%- %c_member_on%%player%"
+  member-offline: " %c_muted%- %c_member_off%%player%"
+  no-members: " %c_muted%(nobody)"

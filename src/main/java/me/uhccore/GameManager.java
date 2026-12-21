@@ -41,6 +41,8 @@ public final class GameManager {
     private final Set<UUID> alive = new LinkedHashSet<>();
     private final Map<UUID, Long> disconnectedAt = new HashMap<>();
     private final Map<UUID, Location> deathSpots = new HashMap<>();
+    /** Jugadores que estan de espectador porque murieron (para volver a meterlos en la siguiente partida). */
+    private final Set<UUID> deadSpectators = new HashSet<>();
     private BukkitTask task;
 
     private long elapsed;
@@ -93,18 +95,32 @@ public final class GameManager {
         return n;
     }
 
+    /** Equipos reales (creados con /team) que tienen algun miembro vivo. Los jugadores sin equipo no cuentan. */
     public int aliveTeamCount() {
         Set<String> keys = new HashSet<>();
         if (state != State.IDLE) {
             for (UUID id : alive) {
-                keys.add(teamKey(id));
+                TeamManager.UHCTeam t = plugin.teams().getTeam(id);
+                if (t != null) {
+                    keys.add(t.name().toLowerCase());
+                }
             }
         } else {
             for (Player p : Bukkit.getOnlinePlayers()) {
-                if (p.getGameMode() != GameMode.SPECTATOR) {
-                    keys.add(teamKey(p.getUniqueId()));
+                TeamManager.UHCTeam t = plugin.teams().getTeam(p.getUniqueId());
+                if (p.getGameMode() != GameMode.SPECTATOR && t != null) {
+                    keys.add(t.name().toLowerCase());
                 }
             }
+        }
+        return keys.size();
+    }
+
+    /** Grupos vivos para decidir el ganador: cada equipo cuenta uno y cada jugador sin equipo cuenta uno. */
+    private int aliveGroupCount() {
+        Set<String> keys = new HashSet<>();
+        for (UUID id : alive) {
+            keys.add(teamKey(id));
         }
         return keys.size();
     }
@@ -176,7 +192,9 @@ public final class GameManager {
         disconnectedAt.clear();
         deathSpots.clear();
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.getGameMode() == GameMode.SPECTATOR) {
+            // Los que estaban de espectador por haber muerto vuelven a jugar.
+            boolean wasDead = deadSpectators.remove(p.getUniqueId());
+            if (p.getGameMode() == GameMode.SPECTATOR && !wasDead) {
                 continue;
             }
             alive.add(p.getUniqueId());
@@ -189,7 +207,7 @@ public final class GameManager {
         teleportAll(w);
         plugin.setPvp(false);
 
-        autoEnd = aliveTeamCount() >= 2;
+        autoEnd = aliveGroupCount() >= 2;
         pvpAt = (long) (cfg.getDouble("game.pvp-enable-minutes", 20) * 60);
         shrinkAt = (long) (cfg.getDouble("border.shrink-start-minutes", 45) * 60);
         shrinkDuration = Math.max(1, (long) (cfg.getDouble("border.shrink-duration-minutes", 30) * 60));
@@ -299,11 +317,11 @@ public final class GameManager {
     // ---------------------------------------------------------------- muertes, desconexiones y ganador
 
     public void onDeath(Player p) {
+        deathSpots.put(p.getUniqueId(), p.getLocation());
         if (state != State.RUNNING) {
             return;
         }
         if (alive.remove(p.getUniqueId())) {
-            deathSpots.put(p.getUniqueId(), p.getLocation());
             disconnectedAt.remove(p.getUniqueId());
             Bukkit.getScheduler().runTask(plugin, this::checkWin);
         }
@@ -311,9 +329,7 @@ public final class GameManager {
 
     public void onRespawn(PlayerRespawnEvent e) {
         Player p = e.getPlayer();
-        if (state != State.RUNNING || alive.contains(p.getUniqueId())) {
-            return;
-        }
+        // Funciona siempre (haya partida o no): al morir pasas a espectador si esta activado en la config.
         if (!plugin.getConfig().getBoolean("game.spectator-on-death", true)) {
             return;
         }
@@ -321,6 +337,7 @@ public final class GameManager {
         if (spot != null && spot.getWorld() != null && spot.getY() > spot.getWorld().getMinHeight()) {
             e.setRespawnLocation(spot);
         }
+        deadSpectators.add(p.getUniqueId());
         Bukkit.getScheduler().runTask(plugin, () -> p.setGameMode(GameMode.SPECTATOR));
     }
 

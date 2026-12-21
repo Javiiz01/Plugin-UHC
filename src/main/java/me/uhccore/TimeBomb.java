@@ -40,12 +40,33 @@ public final class TimeBomb {
         return b.getType().isAir() || b.isLiquid() || REPLACEABLE.contains(b.getType());
     }
 
-    private static void place(Block b, org.bukkit.block.data.type.Chest.Type type) {
+    private static void place(Block b, org.bukkit.block.data.type.Chest.Type type, boolean physics) {
         b.setType(Material.CHEST, false);
         org.bukkit.block.data.type.Chest data = (org.bukkit.block.data.type.Chest) b.getBlockData();
         data.setFacing(BlockFace.NORTH);
         data.setType(type);
-        b.setBlockData(data, false);
+        b.setBlockData(data, physics);
+    }
+
+    /**
+     * Coloca dos cofres juntos y comprueba que el juego los haya unido en uno doble.
+     * Se prueba LEFT y RIGHT en el segundo cofre: con las fisicas activadas, el primero
+     * se une solo cuando el segundo apunta hacia el (asi no dependemos de la orientacion).
+     */
+    private static boolean placeDouble(Block west, Block east) {
+        org.bukkit.block.data.type.Chest.Type single = org.bukkit.block.data.type.Chest.Type.SINGLE;
+        place(west, single, false);
+        org.bukkit.block.data.type.Chest.Type[] attempts = {
+                org.bukkit.block.data.type.Chest.Type.LEFT, org.bukkit.block.data.type.Chest.Type.RIGHT};
+        for (org.bukkit.block.data.type.Chest.Type t : attempts) {
+            place(east, t, true);
+            org.bukkit.block.data.type.Chest data = (org.bukkit.block.data.type.Chest) west.getBlockData();
+            if (data.getType() != single) {
+                return true;
+            }
+        }
+        place(east, single, false);
+        return false;
     }
 
     /** Cancela las cuentas atras y borra los hologramas (al apagar el plugin). */
@@ -90,9 +111,7 @@ public final class TimeBomb {
 
         final List<Block> chests = new ArrayList<>();
         if (west != null) {
-            // Mirando al norte: el bloque oeste es la mitad RIGHT y el este la LEFT.
-            place(west, org.bukkit.block.data.type.Chest.Type.RIGHT);
-            place(east, org.bukkit.block.data.type.Chest.Type.LEFT);
+            placeDouble(west, east);
             chests.add(west);
             chests.add(east);
         } else {
@@ -110,14 +129,20 @@ public final class TimeBomb {
                 }
                 return;
             }
-            place(single, org.bukkit.block.data.type.Chest.Type.SINGLE);
+            place(single, org.bukkit.block.data.type.Chest.Type.SINGLE, false);
             chests.add(single);
         }
 
-        // Se llena el inventario (doble = 54 huecos); lo que sobre cae al suelo.
-        Chest state = (Chest) chests.get(0).getState();
-        Map<Integer, ItemStack> left = state.getInventory().addItem(remaining.toArray(new ItemStack[0]));
-        for (ItemStack it : left.values()) {
+        // Se llena cada mitad (27 + 27 huecos); lo que sobre cae al suelo.
+        for (Block c : chests) {
+            if (remaining.isEmpty()) {
+                break;
+            }
+            Chest half = (Chest) c.getState();
+            Map<Integer, ItemStack> left = half.getBlockInventory().addItem(remaining.toArray(new ItemStack[0]));
+            remaining = new ArrayList<>(left.values());
+        }
+        for (ItemStack it : remaining) {
             w.dropItemNaturally(loc, it);
         }
 

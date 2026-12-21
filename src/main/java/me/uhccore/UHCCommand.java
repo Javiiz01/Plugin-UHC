@@ -16,7 +16,7 @@ public final class UHCCommand implements TabExecutor {
     private static final List<String> SUBCOMMANDS =
             List.of("start", "stop", "pvp", "tprandom", "scenario", "reset", "reload");
     private static final List<String> SCENARIOS = List.of("cutclean", "timebomb");
-    private static final List<String> RESETS = List.of("kills", "teams", "all");
+    private static final List<String> RESETS = List.of("kills", "teams");
 
     private final UHCPlugin plugin;
 
@@ -54,7 +54,7 @@ public final class UHCCommand implements TabExecutor {
             }
             case "pvp" -> {
                 if (args.length < 2) {
-                    String state = plugin.isPvp() ? plugin.tr("scoreboard.pvp-on") : plugin.tr("scoreboard.pvp-off");
+                    String state = plugin.tr(plugin.isPvp() ? "uhc.pvp-state-on" : "uhc.pvp-state-off");
                     plugin.msg(sender, "uhc.pvp-status", "state", state);
                 } else if (args[1].equalsIgnoreCase("on")) {
                     plugin.announcePvp(true);
@@ -84,7 +84,7 @@ public final class UHCCommand implements TabExecutor {
     }
 
     private void reset(CommandSender sender, String[] args) {
-        String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "all";
+        String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "";
         switch (what) {
             case "kills" -> {
                 plugin.resetKills();
@@ -93,11 +93,6 @@ public final class UHCCommand implements TabExecutor {
             case "teams" -> {
                 plugin.resetTeams();
                 plugin.msg(sender, "uhc.reset-teams");
-            }
-            case "all" -> {
-                plugin.resetKills();
-                plugin.resetTeams();
-                plugin.msg(sender, "uhc.reset-all");
             }
             default -> {
                 plugin.msg(sender, "uhc.reset-usage");
