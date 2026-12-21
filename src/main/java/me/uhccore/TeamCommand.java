@@ -20,7 +20,7 @@ import java.util.UUID;
 /** Maneja /team (alias /t) y /tc (alias /teamchat). */
 public final class TeamCommand implements TabExecutor {
 
-    private static final List<String> SUBCOMMANDS = List.of("create", "invite", "accept", "leave", "list", "chat");
+    private static final List<String> SUBCOMMANDS = List.of("create", "invite", "accept", "leave", "list", "info", "chat");
 
     private final UHCPlugin plugin;
 
@@ -31,7 +31,7 @@ public final class TeamCommand implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!(sender instanceof Player p)) {
-            plugin.send(sender, "&cSolo los jugadores pueden usar este comando.");
+            plugin.msg(sender, "general.players-only");
             return true;
         }
         if (cmd.getName().equalsIgnoreCase("tc")) {
@@ -47,7 +47,7 @@ public final class TeamCommand implements TabExecutor {
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "create" -> {
                 if (args.length < 2) {
-                    plugin.send(p, "&cUso: /team create <nombre>");
+                    plugin.msg(p, "team.usage-create");
                     return true;
                 }
                 error = tm.create(p, args[1]);
@@ -55,16 +55,16 @@ public final class TeamCommand implements TabExecutor {
                     plugin.send(p, error);
                     return true;
                 }
-                plugin.send(p, "&aEquipo &f" + args[1] + " &acreado. Invita con /team invite <jugador>.");
+                plugin.msg(p, "team.created", "team", args[1]);
             }
             case "invite" -> {
                 if (args.length < 2) {
-                    plugin.send(p, "&cUso: /team invite <jugador>");
+                    plugin.msg(p, "team.usage-invite");
                     return true;
                 }
                 Player target = Bukkit.getPlayerExact(args[1]);
                 if (target == null) {
-                    plugin.send(p, "&cEse jugador no está conectado.");
+                    plugin.msg(p, "team.not-online");
                     return true;
                 }
                 error = tm.invite(p, target);
@@ -73,7 +73,7 @@ public final class TeamCommand implements TabExecutor {
                     return true;
                 }
                 TeamManager.UHCTeam team = tm.getTeam(p.getUniqueId());
-                plugin.send(p, "&aInvitación enviada a &f" + target.getName() + "&a.");
+                plugin.msg(p, "team.invite-sent", "player", target.getName());
                 sendInvitation(target, p, team.name());
             }
             case "accept" -> {
@@ -82,7 +82,7 @@ public final class TeamCommand implements TabExecutor {
                     plugin.send(p, error);
                     return true;
                 }
-                plugin.send(p, "&aTe uniste al equipo &f" + tm.getTeam(p.getUniqueId()).name() + "&a.");
+                plugin.msg(p, "team.joined", "team", tm.getTeam(p.getUniqueId()).name());
             }
             case "leave" -> {
                 error = tm.leave(p);
@@ -90,9 +90,27 @@ public final class TeamCommand implements TabExecutor {
                     plugin.send(p, error);
                     return true;
                 }
-                plugin.send(p, "&eSaliste de tu equipo.");
+                plugin.msg(p, "team.left");
             }
             case "list" -> list(p);
+            case "info" -> {
+                TeamManager.UHCTeam team;
+                if (args.length >= 2) {
+                    team = tm.find(args[1]);
+                    if (team == null) {
+                        plugin.msg(p, "team.info-not-found", "team", args[1]);
+                        return true;
+                    }
+                } else {
+                    team = tm.getTeam(p.getUniqueId());
+                    if (team == null) {
+                        plugin.msg(p, "team.not-in-team");
+                        return true;
+                    }
+                }
+                info(p, team);
+                return true;
+            }
             case "chat" -> chat(p, args, 1);
             default -> help(p);
         }
@@ -102,29 +120,29 @@ public final class TeamCommand implements TabExecutor {
 
     /** Mensaje con boton clicable para aceptar. */
     private void sendInvitation(Player target, Player inviter, String teamName) {
-        TextComponent line = new TextComponent(TextComponent.fromLegacyText(UHCPlugin.color(
-                "&6[UHC] &e" + inviter.getName() + " te invitó al equipo &f" + teamName + "&e. ")));
-        TextComponent button = new TextComponent(TextComponent.fromLegacyText(UHCPlugin.color("&a&l[ACEPTAR]")));
+        String text = plugin.tr("prefix") + plugin.tr("team.invite-received",
+                "player", inviter.getName(), "team", teamName);
+        TextComponent line = new TextComponent(TextComponent.fromLegacyText(UHCPlugin.color(text)));
+        TextComponent button = new TextComponent(TextComponent.fromLegacyText(
+                UHCPlugin.color(plugin.tr("team.invite-button"))));
         button.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/team accept " + teamName));
         button.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                new Text("Haz clic para unirte al equipo " + teamName)));
+                new Text(plugin.tr("team.invite-hover", "team", teamName))));
         line.addExtra(button);
-        TextComponent tail = new TextComponent(TextComponent.fromLegacyText(UHCPlugin.color(" &7(60 s)")));
-        line.addExtra(tail);
+        line.addExtra(new TextComponent(TextComponent.fromLegacyText(
+                UHCPlugin.color(plugin.tr("team.invite-expires")))));
         target.spigot().sendMessage(line);
     }
 
     private void chat(Player p, String[] args, int from) {
         TeamManager tm = plugin.teams();
         if (tm.getTeam(p.getUniqueId()) == null) {
-            plugin.send(p, "&cNo estás en ningún equipo.");
+            plugin.msg(p, "team.not-in-team");
             return;
         }
         if (args.length <= from) {
             boolean on = tm.toggleChat(p.getUniqueId());
-            plugin.send(p, on
-                    ? "&aChat de equipo ACTIVADO: lo que escribas solo lo verá tu equipo. Usa /tc para salir."
-                    : "&eChat de equipo desactivado.");
+            plugin.msg(p, on ? "team.chat-on" : "team.chat-off");
             return;
         }
         String message = String.join(" ", Arrays.copyOfRange(args, from, args.length));
@@ -133,29 +151,38 @@ public final class TeamCommand implements TabExecutor {
 
     private void list(Player p) {
         if (plugin.teams().all().isEmpty()) {
-            plugin.send(p, "&7No hay equipos creados.");
+            plugin.msg(p, "team.list-none");
             return;
         }
-        plugin.send(p, "&eEquipos:");
+        plugin.msg(p, "team.list-header");
         for (TeamManager.UHCTeam team : plugin.teams().all()) {
-            List<String> names = new ArrayList<>();
-            for (UUID id : team.members()) {
-                OfflinePlayer op = Bukkit.getOfflinePlayer(id);
-                names.add(op.getName() != null ? op.getName() : id.toString());
-            }
-            plugin.send(p, "&b" + team.name() + " &7(" + names.size() + "/" + plugin.teams().maxSize()
-                    + "): &f" + String.join(", ", names));
+            plugin.msg(p, "team.list-entry", "team", team.name(),
+                    "count", String.valueOf(team.members().size()),
+                    "max", String.valueOf(plugin.teams().maxSize()));
+        }
+        plugin.msg(p, "team.list-hint");
+    }
+
+    /** /team info <equipo>: lider y miembros (conectados en verde). */
+    private void info(Player p, TeamManager.UHCTeam team) {
+        OfflinePlayer leader = Bukkit.getOfflinePlayer(team.leader());
+        p.sendMessage(UHCPlugin.color(plugin.tr("team.info-header", "team", team.name())));
+        plugin.msg(p, "team.info-leader", "player", leader.getName() != null ? leader.getName() : "???");
+        plugin.msg(p, "team.info-members", "count", String.valueOf(team.members().size()),
+                "max", String.valueOf(plugin.teams().maxSize()));
+        for (UUID id : team.members()) {
+            OfflinePlayer op = Bukkit.getOfflinePlayer(id);
+            String name = op.getName() != null ? op.getName() : "???";
+            String tag = id.equals(team.leader()) ? plugin.tr("team.info-leader-tag") : "";
+            p.sendMessage(UHCPlugin.color(plugin.tr(op.isOnline() ? "team.info-member-online" : "team.info-member-offline",
+                    "player", name, "tag", tag)));
         }
     }
 
     private void help(Player p) {
-        plugin.send(p, "&eComandos de equipo:");
-        p.sendMessage(UHCPlugin.color("&f/team create <nombre> &7- Crea un equipo"));
-        p.sendMessage(UHCPlugin.color("&f/team invite <jugador> &7- Invita a un jugador (clic para aceptar)"));
-        p.sendMessage(UHCPlugin.color("&f/team accept &7- Acepta la invitación"));
-        p.sendMessage(UHCPlugin.color("&f/team leave &7- Sales de tu equipo"));
-        p.sendMessage(UHCPlugin.color("&f/team list &7- Lista de equipos"));
-        p.sendMessage(UHCPlugin.color("&f/tc [mensaje] &7- Chat de equipo (sin mensaje: activar/desactivar)"));
+        for (String line : plugin.lang().list("team.help")) {
+            p.sendMessage(UHCPlugin.color(line));
+        }
     }
 
     private static List<String> filter(List<String> options, String prefix) {
@@ -182,6 +209,13 @@ public final class TeamCommand implements TabExecutor {
                 if (plugin.teams().getTeam(online.getUniqueId()) == null) {
                     names.add(online.getName());
                 }
+            }
+            return filter(names, args[1]);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("info")) {
+            List<String> names = new ArrayList<>();
+            for (TeamManager.UHCTeam team : plugin.teams().all()) {
+                names.add(team.name());
             }
             return filter(names, args[1]);
         }

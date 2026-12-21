@@ -63,6 +63,11 @@ public final class TeamManager {
         return t != null && t == byPlayer.get(b);
     }
 
+    /** Busca un equipo por nombre (sin distinguir mayusculas), o null. */
+    public UHCTeam find(String name) {
+        return teams.get(name.toLowerCase());
+    }
+
     public Collection<UHCTeam> all() {
         return teams.values();
     }
@@ -85,14 +90,14 @@ public final class TeamManager {
 
     public String create(Player p, String name) {
         if (!name.matches("[A-Za-z0-9_]{1,16}")) {
-            return "&cEl nombre solo puede tener letras, números y _ (máximo 16).";
+            return plugin.tr("team.invalid-name");
         }
         if (byPlayer.containsKey(p.getUniqueId())) {
-            return "&cYa estás en un equipo. Usa /team leave primero.";
+            return plugin.tr("team.already-in-team");
         }
         String key = name.toLowerCase();
         if (teams.containsKey(key)) {
-            return "&cYa existe un equipo con ese nombre.";
+            return plugin.tr("team.name-taken");
         }
         UHCTeam team = new UHCTeam(name, p.getUniqueId());
         teams.put(key, team);
@@ -103,19 +108,19 @@ public final class TeamManager {
     public String invite(Player leader, Player target) {
         UHCTeam team = byPlayer.get(leader.getUniqueId());
         if (team == null) {
-            return "&cNo estás en ningún equipo.";
+            return plugin.tr("team.not-in-team");
         }
         if (!team.leader().equals(leader.getUniqueId())) {
-            return "&cSolo el líder del equipo puede invitar.";
+            return plugin.tr("team.not-leader");
         }
         if (target.equals(leader)) {
-            return "&cNo puedes invitarte a ti mismo.";
+            return plugin.tr("team.cannot-invite-self");
         }
         if (byPlayer.containsKey(target.getUniqueId())) {
-            return "&c" + target.getName() + " ya está en un equipo.";
+            return plugin.tr("team.target-in-team", "player", target.getName());
         }
         if (team.members().size() >= maxSize()) {
-            return "&cTu equipo está lleno (máximo " + maxSize() + ").";
+            return plugin.tr("team.team-full", "max", String.valueOf(maxSize()));
         }
         invites.put(target.getUniqueId(),
                 new Invite(team.name().toLowerCase(), System.currentTimeMillis() + INVITE_MILLIS));
@@ -127,37 +132,37 @@ public final class TeamManager {
         Invite inv = invites.get(p.getUniqueId());
         if (inv == null || inv.expiresAt() < System.currentTimeMillis()) {
             invites.remove(p.getUniqueId());
-            return "&cNo tienes invitaciones pendientes (duran 60 segundos).";
+            return plugin.tr("team.no-invites");
         }
         if (wanted != null && !wanted.equalsIgnoreCase(inv.teamKey())) {
-            return "&cEsa invitación no es de ese equipo.";
+            return plugin.tr("team.wrong-invite");
         }
         invites.remove(p.getUniqueId());
         if (byPlayer.containsKey(p.getUniqueId())) {
-            return "&cYa estás en un equipo.";
+            return plugin.tr("team.already-in-team");
         }
         UHCTeam team = teams.get(inv.teamKey());
         if (team == null) {
-            return "&cEse equipo ya no existe.";
+            return plugin.tr("team.team-gone");
         }
         if (team.members().size() >= maxSize()) {
-            return "&cEse equipo ya está lleno.";
+            return plugin.tr("team.target-team-full");
         }
         team.members().add(p.getUniqueId());
         byPlayer.put(p.getUniqueId(), team);
-        broadcast(team, "&a" + p.getName() + " se unió al equipo &f" + team.name() + "&a.");
+        broadcast(team, plugin.tr("team.joined-broadcast", "player", p.getName(), "team", team.name()));
         return null;
     }
 
     public String leave(Player p) {
         UHCTeam team = byPlayer.get(p.getUniqueId());
         if (team == null) {
-            return "&cNo estás en ningún equipo.";
+            return plugin.tr("team.not-in-team");
         }
         chatMode.remove(p.getUniqueId());
         removeMember(team, p.getUniqueId());
         if (teams.containsKey(team.name().toLowerCase())) {
-            broadcast(team, "&e" + p.getName() + " salió del equipo.");
+            broadcast(team, plugin.tr("team.left-broadcast", "player", p.getName()));
         }
         return null;
     }
@@ -200,14 +205,13 @@ public final class TeamManager {
         UHCTeam team = byPlayer.get(p.getUniqueId());
         if (team == null) {
             chatMode.remove(p.getUniqueId());
-            plugin.send(p, "&cNo estás en ningún equipo.");
+            plugin.send(p, plugin.tr("team.not-in-team"));
             return;
         }
-        String format = plugin.getConfig().getString("team-chat-format",
-                "&b[Equipo] &f%player%&7: &f%message%");
         // Primero se colorea el formato y luego se inserta el mensaje, para que
         // los jugadores no puedan usar codigos de color en el chat.
-        String line = UHCPlugin.color(format.replace("%player%", p.getName())).replace("%message%", message);
+        String line = UHCPlugin.color(plugin.tr("team.chat-format", "player", p.getName()))
+                .replace("{message}", message);
         for (UUID id : team.members()) {
             Player member = Bukkit.getPlayer(id);
             if (member != null) {

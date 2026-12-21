@@ -1,0 +1,164 @@
+# UHCCore - English language file
+# Colors use &  (&a green, &c red, &e yellow, &l bold ...). Use /uhc reload after editing.
+# {name} = values filled in by the plugin. %name% = scoreboard placeholders.
+prefix: "&6[UHC] &r"
+
+general:
+  players-only: "&cOnly players can use this command."
+  reloaded: "&aConfiguration and language reloaded."
+  enabled: "&aENABLED"
+  disabled: "&cDISABLED"
+
+head:
+  name: "{player}'s Head"
+
+death:
+  coordinates: " &7[{x}, {y}, {z}]"
+
+golden-head:
+  name: "&6Golden Head"
+  lore: "&7Heals more than a normal golden apple."
+  cooldown: "&cWait &f{seconds}s &cbefore eating another Golden Head."
+
+pvp:
+  enabled-chat: "&cPvP has been ENABLED."
+  disabled-chat: "&aPvP has been DISABLED."
+  enabled-title: "&c&lPVP ENABLED"
+  enabled-subtitle: "&eYou can fight now"
+  disabled-title: "&a&lPVP DISABLED"
+  disabled-subtitle: ""
+
+team:
+  invalid-name: "&cThe name can only contain letters, numbers and _ (max 16)."
+  already-in-team: "&cYou are already in a team. Use /team leave first."
+  name-taken: "&cA team with that name already exists."
+  not-in-team: "&cYou are not in a team."
+  not-leader: "&cOnly the team leader can invite."
+  cannot-invite-self: "&cYou cannot invite yourself."
+  target-in-team: "&c{player} is already in a team."
+  team-full: "&cYour team is full (max {max})."
+  no-invites: "&cYou have no pending invitations (they last 60 seconds)."
+  wrong-invite: "&cThat invitation is not from that team."
+  team-gone: "&cThat team no longer exists."
+  target-team-full: "&cThat team is already full."
+  joined-broadcast: "&a{player} joined the team &f{team}&a."
+  left-broadcast: "&e{player} left the team."
+  usage-create: "&cUsage: /team create <name>"
+  usage-invite: "&cUsage: /team invite <player>"
+  not-online: "&cThat player is not online."
+  created: "&aTeam &f{team} &acreated. Invite players with /team invite <player>."
+  invite-sent: "&aInvitation sent to &f{player}&a."
+  invite-received: "&e{player} invited you to the team &f{team}&e. "
+  invite-button: "&a&l[ACCEPT]"
+  invite-hover: "Click to join the team {team}"
+  invite-expires: " &7(60 s)"
+  joined: "&aYou joined the team &f{team}&a."
+  left: "&eYou left your team."
+  list-none: "&7There are no teams."
+  list-header: "&eTeams:"
+  list-entry: "&b{team} &7({count}/{max})"
+  list-hint: "&7Use /team info <team> to see its members."
+  info-not-found: "&cThere is no team named {team}."
+  info-header: "&6&m   &r &eTeam &b{team} &6&m   "
+  info-leader: "&eLeader: &f{player}"
+  info-members: "&eMembers ({count}/{max}):"
+  info-member-online: " &7- &a{player}{tag}"
+  info-member-offline: " &7- &8{player}{tag} &7(offline)"
+  info-leader-tag: " &6(leader)"
+  chat-on: "&aTeam chat ENABLED: what you type is only seen by your team. Use /tc to turn it off."
+  chat-off: "&eTeam chat disabled."
+  chat-format: "&b[Team] &f{player}&7: &f{message}"
+  help:
+    - "&eTeam commands:"
+    - "&f/team create <name> &7- Create a team"
+    - "&f/team invite <player> &7- Invite a player (click to accept)"
+    - "&f/team accept &7- Accept the invitation"
+    - "&f/team leave &7- Leave your team"
+    - "&f/team list &7- List all teams"
+    - "&f/team info [team] &7- Show the members of a team"
+    - "&f/tc [message] &7- Team chat (no message: toggle)"
+
+uhc:
+  help:
+    - "&eAdmin commands:"
+    - "&f/uhc start &7- Spread everyone, freeze, count down and start"
+    - "&f/uhc stop &7- Stop the game"
+    - "&f/uhc pvp <on|off> &7- on enables PvP, off disables it"
+    - "&f/uhc tprandom &7- Random teleport for everyone"
+    - "&f/uhc scenario <cutclean|timebomb> [on|off] &7- Scenarios"
+    - "&f/uhc reset [kills|teams|all] &7- Reset kills and/or teams (no argument: everything)"
+    - "&f/uhc reload &7- Reload the configuration and language"
+  stopped: "&eGame stopped."
+  pvp-status: "&ePvP is currently {state}&e. Use &f/uhc pvp on &eto enable it or &f/uhc pvp off &eto disable it."
+  pvp-usage: "&cUsage: /uhc pvp <on|off>"
+  tp-overworld: "&cRandom teleport only works in the overworld."
+  tp-done: "&aTeleported {count} players."
+  scenario-status: "&eScenarios: &fcutclean&7 = {cutclean}&e, &ftimebomb&7 = {timebomb}&e. Usage: /uhc scenario <name> [on|off]"
+  scenario-changed: "&eScenario &f{name}&e: {state}"
+  reset-usage: "&cUsage: /uhc reset [kills|teams|all]"
+  reset-kills: "&aKills reset."
+  reset-teams: "&aTeams reset."
+  reset-all: "&aKills and teams reset."
+
+game:
+  already-running: "&cA game is already in progress. Use /uhc stop to stop it."
+  need-overworld: "&cThe game can only start in the overworld."
+  no-players: "&cThere are no players to start with."
+  starting: "&eThe game starts in &f{seconds} &eseconds. Don't move!"
+  countdown: "&e&l{number}"
+  go-title: "&a&lGO!"
+  go-subtitle: "&eGood luck, everyone"
+  started: "&aThe game has started. PvP will be enabled in &f{time}&a."
+  border-title: "&c&lTHE BORDER IS SHRINKING!"
+  border-subtitle: "&eMove towards the center"
+  border-broadcast: "&cThe border starts shrinking to &f{size} &cblocks (in {time})."
+  eliminated-disconnect: "&e{player} was eliminated for not returning in time."
+  unknown-player: "A player"
+  no-winners-chat: "&eThe game ended with no winners."
+  no-winners-title: "&e&lGAME OVER"
+  team-winner: "Team {team}"
+  victory-chat: "&6&lVICTORY for &f{winner}&6! &7({players})"
+  victory-title: "&6&lVICTORY!"
+  victory-subtitle: "&f{winner}"
+  spectator-join: "&eThe game is already in progress: you join as a spectator."
+
+timebomb:
+  warning: "&c{player}'s chest explodes in &f{seconds}s &7({x}, {y}, {z})"
+  hologram: "&c&l{seconds}s"
+
+scoreboard:
+  title: "&6&lUHC"
+  # Lines from top to bottom (max 15). "" = blank line.
+  # Placeholders:
+  #   %player% %kills% %team% %online%
+  #   %team_members%   (must be alone on its line) your teammates, one per line
+  #   %pvp%            PvP state             %pvp_timer%     time left until PvP
+  #   %time%           game time             %border_timer%  time left until the border shrinks
+  #   %alive%          players alive         %alive_teams%   teams alive
+  #   %border_radius% %border_min_x% %border_max_x% %border_min_z% %border_max_z%
+  #   %border_center_x% %border_center_z% %border_distance%
+  lines:
+    - "&eKills: &f%kills%"
+    - ""
+    - "&eTeam: &b%team%"
+    - "%team_members%"
+    - ""
+    - "&ePvP: %pvp%"
+    - "&eBorder in: &f%border_timer%"
+    - "&eTime: &f%time%"
+    - ""
+    - "&eAlive: &f%alive% &7| &eTeams: &f%alive_teams%"
+    - ""
+    - "&eBorder: &f%border_radius%"
+    - "&eCenter: &f%border_center_x%, %border_center_z%"
+    - "&eDistance: &f%border_distance%"
+  pvp-on: "&aACTIVE"
+  pvp-off: "&cINACTIVE"
+  pvp-off-timer: "&cINACTIVE &7(&f{time}&7)"
+  pvp-timer-active: "&aActive"
+  border-shrinking: "&cShrinking"
+  border-finished: "&7Final"
+  no-team: "&7None"
+  member-online: " &7- &a%player%"
+  member-offline: " &7- &8%player%"
+  no-members: " &7(nobody)"

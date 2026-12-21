@@ -16,6 +16,7 @@ public final class UHCCommand implements TabExecutor {
     private static final List<String> SUBCOMMANDS =
             List.of("start", "stop", "pvp", "tprandom", "scenario", "reset", "reload");
     private static final List<String> SCENARIOS = List.of("cutclean", "timebomb");
+    private static final List<String> RESETS = List.of("kills", "teams", "all");
 
     private final UHCPlugin plugin;
 
@@ -28,14 +29,9 @@ public final class UHCCommand implements TabExecutor {
     }
 
     private void help(CommandSender sender) {
-        plugin.send(sender, "&eComandos de administración:");
-        sender.sendMessage(UHCPlugin.color("&f/uhc start &7- Reparte, congela, cuenta atrás y empieza"));
-        sender.sendMessage(UHCPlugin.color("&f/uhc stop &7- Detiene la partida"));
-        sender.sendMessage(UHCPlugin.color("&f/uhc pvp <on|off> &7- on activa el PvP, off lo desactiva"));
-        sender.sendMessage(UHCPlugin.color("&f/uhc tprandom &7- Teletransporte aleatorio de todos"));
-        sender.sendMessage(UHCPlugin.color("&f/uhc scenario <cutclean|timebomb> [on|off] &7- Escenarios"));
-        sender.sendMessage(UHCPlugin.color("&f/uhc reset &7- Reinicia kills y equipos"));
-        sender.sendMessage(UHCPlugin.color("&f/uhc reload &7- Recarga la configuración"));
+        for (String line : plugin.lang().list("uhc.help")) {
+            sender.sendMessage(UHCPlugin.color(line));
+        }
     }
 
     @Override
@@ -53,53 +49,68 @@ public final class UHCCommand implements TabExecutor {
             }
             case "stop" -> {
                 plugin.game().stop();
-                plugin.send(sender, "&ePartida detenida.");
+                plugin.msg(sender, "uhc.stopped");
                 plugin.scoreboard().updateAll();
             }
             case "pvp" -> {
-                boolean enable;
                 if (args.length < 2) {
-                    plugin.send(sender, "&eEl PvP está " + (plugin.isPvp() ? "&aACTIVO" : "&cINACTIVO")
-                            + "&e. Usa &f/uhc pvp on &epara activarlo o &f/uhc pvp off &epara desactivarlo.");
-                    return true;
+                    String state = plugin.isPvp() ? plugin.tr("scoreboard.pvp-on") : plugin.tr("scoreboard.pvp-off");
+                    plugin.msg(sender, "uhc.pvp-status", "state", state);
                 } else if (args[1].equalsIgnoreCase("on")) {
-                    enable = true;
+                    plugin.announcePvp(true);
                 } else if (args[1].equalsIgnoreCase("off")) {
-                    enable = false;
+                    plugin.announcePvp(false);
                 } else {
-                    plugin.send(sender, "&cUso: /uhc pvp <on|off>");
-                    return true;
+                    plugin.msg(sender, "uhc.pvp-usage");
                 }
-                plugin.announcePvp(enable);
             }
             case "tprandom" -> {
                 int count = plugin.game().teleportAll(worldFor(sender));
                 if (count < 0) {
-                    plugin.send(sender, "&cEl tp random solo funciona en el overworld.");
+                    plugin.msg(sender, "uhc.tp-overworld");
                 } else {
-                    plugin.send(sender, "&aSe teletransportaron " + count + " jugadores.");
+                    plugin.msg(sender, "uhc.tp-done", "count", String.valueOf(count));
                 }
             }
             case "scenario" -> scenario(sender, args);
-            case "reset" -> {
-                plugin.resetAll();
-                plugin.scoreboard().updateAll();
-                plugin.send(sender, "&aKills y equipos reiniciados.");
-            }
+            case "reset" -> reset(sender, args);
             case "reload" -> {
-                plugin.reloadConfig();
-                plugin.scoreboard().updateAll();
-                plugin.send(sender, "&aConfiguración recargada.");
+                plugin.reloadAll();
+                plugin.msg(sender, "general.reloaded");
             }
             default -> help(sender);
         }
         return true;
     }
 
+    private void reset(CommandSender sender, String[] args) {
+        String what = args.length >= 2 ? args[1].toLowerCase(Locale.ROOT) : "all";
+        switch (what) {
+            case "kills" -> {
+                plugin.resetKills();
+                plugin.msg(sender, "uhc.reset-kills");
+            }
+            case "teams" -> {
+                plugin.resetTeams();
+                plugin.msg(sender, "uhc.reset-teams");
+            }
+            case "all" -> {
+                plugin.resetKills();
+                plugin.resetTeams();
+                plugin.msg(sender, "uhc.reset-all");
+            }
+            default -> {
+                plugin.msg(sender, "uhc.reset-usage");
+                return;
+            }
+        }
+        plugin.scoreboard().updateAll();
+    }
+
     private void scenario(CommandSender sender, String[] args) {
         if (args.length < 2 || !SCENARIOS.contains(args[1].toLowerCase(Locale.ROOT))) {
-            plugin.send(sender, "&eEscenarios: &fcutclean&7 = " + state("cutclean")
-                    + "&e, &ftimebomb&7 = " + state("timebomb") + "&e. Uso: /uhc scenario <nombre> [on|off]");
+            plugin.msg(sender, "uhc.scenario-status",
+                    "cutclean", state("cutclean"), "timebomb", state("timebomb"));
             return;
         }
         String name = args[1].toLowerCase(Locale.ROOT);
@@ -112,11 +123,13 @@ public final class UHCCommand implements TabExecutor {
             value = !plugin.getConfig().getBoolean("scenarios." + name, false);
         }
         plugin.getConfig().set("scenarios." + name, value);
-        plugin.broadcast("&eEscenario &f" + name + "&e: " + (value ? "&aACTIVADO" : "&cDESACTIVADO"));
+        plugin.broadcast(plugin.tr("uhc.scenario-changed", "name", name,
+                "state", plugin.tr(value ? "general.enabled" : "general.disabled")));
     }
 
     private String state(String name) {
-        return plugin.getConfig().getBoolean("scenarios." + name, false) ? "&aON" : "&cOFF";
+        return plugin.tr(plugin.getConfig().getBoolean("scenarios." + name, false)
+                ? "general.enabled" : "general.disabled");
     }
 
     private static List<String> filter(List<String> options, String prefix) {
@@ -139,6 +152,9 @@ public final class UHCCommand implements TabExecutor {
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("scenario")) {
             return filter(SCENARIOS, args[1]);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("reset")) {
+            return filter(RESETS, args[1]);
         }
         if (args.length == 3 && args[0].equalsIgnoreCase("scenario")) {
             return filter(List.of("on", "off"), args[2]);

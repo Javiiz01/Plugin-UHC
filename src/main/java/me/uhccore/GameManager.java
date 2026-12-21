@@ -123,12 +123,21 @@ public final class GameManager {
 
     public String pvpTimerText() {
         if (plugin.isPvp()) {
-            return plugin.getConfig().getString("scoreboard.pvp-timer-active", "&aActivo");
+            return plugin.tr("scoreboard.pvp-timer-active");
         }
         if (state == State.RUNNING && !pvpAuto) {
             return fmt(pvpAt - elapsed);
         }
         return "--:--";
+    }
+
+    /** true mientras la cuenta atras automatica del PvP sigue corriendo. */
+    public boolean pvpCountdownActive() {
+        return state == State.RUNNING && !pvpAuto;
+    }
+
+    public String pvpRemainingText() {
+        return fmt(pvpAt - elapsed);
     }
 
     public String borderTimerText() {
@@ -139,9 +148,9 @@ public final class GameManager {
             return fmt(shrinkAt - elapsed);
         }
         if (!shrinkDone) {
-            return plugin.getConfig().getString("scoreboard.border-shrinking", "&cEncogiendo");
+            return plugin.tr("scoreboard.border-shrinking");
         }
-        return plugin.getConfig().getString("scoreboard.border-finished", "&7Final");
+        return plugin.tr("scoreboard.border-finished");
     }
 
     // ---------------------------------------------------------------- inicio / fin
@@ -149,10 +158,10 @@ public final class GameManager {
     /** Devuelve null si empezo bien, o un mensaje de error. */
     public String start(World w) {
         if (isActive()) {
-            return "&cYa hay una partida en curso. Usa /uhc stop para detenerla.";
+            return plugin.tr("game.already-running");
         }
         if (w.getEnvironment() != World.Environment.NORMAL) {
-            return "&cLa partida solo puede empezar en el overworld.";
+            return plugin.tr("game.need-overworld");
         }
         FileConfiguration cfg = plugin.getConfig();
         world = w;
@@ -174,7 +183,7 @@ public final class GameManager {
             preparePlayer(p, cfg.getBoolean("game.clear-inventory-on-start", false));
         }
         if (alive.isEmpty()) {
-            return "&cNo hay jugadores para empezar.";
+            return plugin.tr("game.no-players");
         }
 
         teleportAll(w);
@@ -195,7 +204,7 @@ public final class GameManager {
             task.cancel();
         }
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
-        plugin.broadcast("&eLa partida comienza en &f" + countdownLeft + " &esegundos. ¡No te muevas!");
+        plugin.broadcast(plugin.tr("game.starting", "seconds", String.valueOf(countdownLeft)));
         plugin.scoreboard().updateAll();
         return null;
     }
@@ -244,7 +253,7 @@ public final class GameManager {
         if (state == State.STARTING) {
             if (countdownLeft > 0) {
                 for (Player p : Bukkit.getOnlinePlayers()) {
-                    p.sendTitle(UHCPlugin.color("&e&l" + countdownLeft), "", 0, 25, 5);
+                    p.sendTitle(UHCPlugin.color(plugin.tr("game.countdown", "number", String.valueOf(countdownLeft))), "", 0, 25, 5);
                 }
                 plugin.playSound("countdown");
                 countdownLeft--;
@@ -252,9 +261,8 @@ public final class GameManager {
             }
             state = State.RUNNING;
             elapsed = 0;
-            plugin.broadcastTitle("&a&lEMPIEZA!", "&eSuerte a todos");
-            plugin.broadcast("&aLa partida ha comenzado. El PvP se activará en &f"
-                    + fmt(pvpAt) + "&a.");
+            plugin.broadcastTitle(plugin.tr("game.go-title"), plugin.tr("game.go-subtitle"));
+            plugin.broadcast(plugin.tr("game.started", "time", fmt(pvpAt)));
             plugin.playSound("start");
             plugin.scoreboard().updateAll();
             return;
@@ -282,10 +290,9 @@ public final class GameManager {
         FileConfiguration cfg = plugin.getConfig();
         double finalSize = Math.max(1, cfg.getDouble("border.final-size", 100));
         world.getWorldBorder().setSize(finalSize, shrinkDuration);
-        plugin.broadcastTitle(cfg.getString("border.alert-title", "&c&lEL BORDE SE ACHICA!"),
-                cfg.getString("border.alert-subtitle", "&eMuevete hacia el centro"));
-        plugin.broadcast("&cEl borde empieza a achicarse hasta &f" + Math.round(finalSize)
-                + " &cbloques (en " + fmt(shrinkDuration) + ").");
+        plugin.broadcastTitle(plugin.tr("game.border-title"), plugin.tr("game.border-subtitle"));
+        plugin.broadcast(plugin.tr("game.border-broadcast", "size", String.valueOf(Math.round(finalSize)),
+                "time", fmt(shrinkDuration)));
         plugin.playSound("border-shrink");
     }
 
@@ -337,7 +344,7 @@ public final class GameManager {
         }
         Bukkit.getScheduler().runTask(plugin, () -> {
             p.setGameMode(GameMode.SPECTATOR);
-            plugin.send(p, "&eLa partida ya está en curso: entras como espectador.");
+            plugin.msg(p, "game.spectator-join");
         });
     }
 
@@ -349,8 +356,8 @@ public final class GameManager {
                 alive.remove(id);
                 disconnectedAt.remove(id);
                 String name = Bukkit.getOfflinePlayer(id).getName();
-                plugin.broadcast("&e" + (name != null ? name : "Un jugador")
-                        + " fue eliminado por no volver a tiempo.");
+                plugin.broadcast(plugin.tr("game.eliminated-disconnect",
+                        "player", name != null ? name : plugin.tr("game.unknown-player")));
             }
         }
     }
@@ -376,8 +383,8 @@ public final class GameManager {
             task = null;
         }
         if (alive.isEmpty()) {
-            plugin.broadcast("&eLa partida terminó sin ganadores.");
-            plugin.broadcastTitle("&e&lFIN DE LA PARTIDA", "");
+            plugin.broadcast(plugin.tr("game.no-winners-chat"));
+            plugin.broadcastTitle(plugin.tr("game.no-winners-title"), "");
         } else {
             UUID first = alive.iterator().next();
             TeamManager.UHCTeam team = plugin.teams().getTeam(first);
@@ -388,9 +395,10 @@ public final class GameManager {
                     names.add(n);
                 }
             }
-            String who = team != null ? "Equipo " + team.name() : (names.isEmpty() ? "???" : names.get(0));
-            plugin.broadcast("&6&lVICTORIA de &f" + who + "&6! &7(" + String.join(", ", names) + ")");
-            plugin.broadcastTitle("&6&lVICTORIA!", "&f" + who);
+            String who = team != null ? plugin.tr("game.team-winner", "team", team.name())
+                    : (names.isEmpty() ? "???" : names.get(0));
+            plugin.broadcast(plugin.tr("game.victory-chat", "winner", who, "players", String.join(", ", names)));
+            plugin.broadcastTitle(plugin.tr("game.victory-title"), plugin.tr("game.victory-subtitle", "winner", who));
         }
         plugin.playSound("start");
         plugin.scoreboard().updateAll();

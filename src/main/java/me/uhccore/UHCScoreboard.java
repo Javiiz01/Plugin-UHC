@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Scoreboard lateral por jugador, totalmente configurable desde config.yml. */
+/** Scoreboard lateral por jugador. Los textos y lineas se editan en los archivos de idioma. */
 public final class UHCScoreboard {
 
     private static final int MAX_LINES = 15;
@@ -79,7 +79,7 @@ public final class UHCScoreboard {
         if (obj == null) {
             return;
         }
-        obj.setDisplayName(UHCPlugin.color(plugin.getConfig().getString("scoreboard.title", "&6&lUHC")));
+        obj.setDisplayName(UHCPlugin.color(plugin.tr("scoreboard.title")));
 
         List<String> lines = buildLines(p);
         for (int i = 0; i < MAX_LINES; i++) {
@@ -101,14 +101,19 @@ public final class UHCScoreboard {
     }
 
     private List<String> buildLines(Player p) {
-        var cfg = plugin.getConfig();
-        List<String> template = cfg.getStringList("scoreboard.lines");
+        List<String> template = plugin.lang().list("scoreboard.lines");
 
         TeamManager.UHCTeam team = plugin.teams().getTeam(p.getUniqueId());
-        String teamName = team == null ? cfg.getString("scoreboard.no-team", "&7Ninguno") : team.name();
-        String pvpText = plugin.isPvp()
-                ? cfg.getString("scoreboard.pvp-on", "&aACTIVO")
-                : cfg.getString("scoreboard.pvp-off", "&cINACTIVO");
+        String teamName = team == null ? plugin.tr("scoreboard.no-team") : team.name();
+
+        String pvpText;
+        if (plugin.isPvp()) {
+            pvpText = plugin.tr("scoreboard.pvp-on");
+        } else if (plugin.game().pvpCountdownActive()) {
+            pvpText = plugin.tr("scoreboard.pvp-off-timer", "time", plugin.game().pvpRemainingText());
+        } else {
+            pvpText = plugin.tr("scoreboard.pvp-off");
+        }
 
         WorldBorder border = p.getWorld().getWorldBorder();
         Location c = border.getCenter();
@@ -157,7 +162,6 @@ public final class UHCScoreboard {
     }
 
     private List<String> memberLines(Player viewer, TeamManager.UHCTeam team) {
-        var cfg = plugin.getConfig();
         List<String> result = new ArrayList<>();
         if (team != null) {
             for (UUID id : team.members()) {
@@ -167,13 +171,13 @@ public final class UHCScoreboard {
                 OfflinePlayer op = Bukkit.getOfflinePlayer(id);
                 String name = op.getName() != null ? op.getName() : "???";
                 String format = op.isOnline()
-                        ? cfg.getString("scoreboard.member-online", " &7- &a%player%")
-                        : cfg.getString("scoreboard.member-offline", " &7- &8%player%");
+                        ? plugin.tr("scoreboard.member-online")
+                        : plugin.tr("scoreboard.member-offline");
                 result.add(format.replace("%player%", name));
             }
         }
         if (result.isEmpty()) {
-            result.add(cfg.getString("scoreboard.no-members", " &7(nadie)"));
+            result.add(plugin.tr("scoreboard.no-members"));
         }
         return result;
     }

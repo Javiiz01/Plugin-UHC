@@ -22,22 +22,24 @@ import java.util.UUID;
 
 public final class UHCPlugin extends JavaPlugin {
 
-    private static final String PREFIX = "&6[UHC] &r";
-
     private final Map<UUID, Integer> kills = new HashMap<>();
+    private Lang lang;
     private TeamManager teams;
     private UHCScoreboard scoreboard;
     private GameManager game;
+    private TimeBomb timeBomb;
     private NamespacedKey goldenHeadKey;
     private boolean pvp;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        lang = new Lang(this);
         goldenHeadKey = new NamespacedKey(this, "golden_head");
         teams = new TeamManager(this);
         setPvp(getConfig().getBoolean("pvp-default", false));
         game = new GameManager(this);
+        timeBomb = new TimeBomb(this);
         scoreboard = new UHCScoreboard(this);
         registerGoldenHeadRecipe();
 
@@ -60,6 +62,9 @@ public final class UHCPlugin extends JavaPlugin {
         if (game != null) {
             game.shutdown();
         }
+        if (timeBomb != null) {
+            timeBomb.shutdown();
+        }
         if (goldenHeadKey != null) {
             Bukkit.removeRecipe(goldenHeadKey);
         }
@@ -73,18 +78,40 @@ public final class UHCPlugin extends JavaPlugin {
         }
     }
 
-    // ---------------------------------------------------------------- utilidades
+    /** Recarga config.yml y el idioma. */
+    public void reloadAll() {
+        reloadConfig();
+        lang.reload();
+        scoreboard.updateAll();
+    }
+
+    // ---------------------------------------------------------------- textos
 
     public static String color(String text) {
         return ChatColor.translateAlternateColorCodes('&', text);
     }
 
+    public Lang lang() {
+        return lang;
+    }
+
+    /** Texto del archivo de idioma (sin color aplicado). */
+    public String tr(String key, String... kv) {
+        return lang.get(key, kv);
+    }
+
+    /** Envia un texto con el prefijo del plugin. */
     public void send(CommandSender sender, String text) {
-        sender.sendMessage(color(PREFIX + text));
+        sender.sendMessage(color(lang.get("prefix") + text));
+    }
+
+    /** Envia un mensaje del archivo de idioma. */
+    public void msg(CommandSender sender, String key, String... kv) {
+        send(sender, lang.get(key, kv));
     }
 
     public void broadcast(String text) {
-        Bukkit.broadcastMessage(color(PREFIX + text));
+        Bukkit.broadcastMessage(color(lang.get("prefix") + text));
     }
 
     /** Reproduce para todos el sonido configurado en sounds.<key>. */
@@ -118,6 +145,10 @@ public final class UHCPlugin extends JavaPlugin {
         return game;
     }
 
+    public TimeBomb timeBomb() {
+        return timeBomb;
+    }
+
     public NamespacedKey goldenHeadKey() {
         return goldenHeadKey;
     }
@@ -138,11 +169,11 @@ public final class UHCPlugin extends JavaPlugin {
     public void announcePvp(boolean enabled) {
         setPvp(enabled);
         if (enabled) {
-            broadcast("&cEl PvP ha sido ACTIVADO.");
-            broadcastTitle("&c&lPVP ACTIVADO", "&eYa puedes pelear");
+            broadcast(tr("pvp.enabled-chat"));
+            broadcastTitle(tr("pvp.enabled-title"), tr("pvp.enabled-subtitle"));
         } else {
-            broadcast("&aEl PvP ha sido DESACTIVADO.");
-            broadcastTitle("&a&lPVP DESACTIVADO", "");
+            broadcast(tr("pvp.disabled-chat"));
+            broadcastTitle(tr("pvp.disabled-title"), tr("pvp.disabled-subtitle"));
         }
         playSound(enabled ? "pvp-enabled" : "pvp-disabled");
         scoreboard.updateAll();
@@ -160,8 +191,7 @@ public final class UHCPlugin extends JavaPlugin {
         kills.clear();
     }
 
-    public void resetAll() {
-        kills.clear();
+    public void resetTeams() {
         teams.clear();
     }
 
@@ -170,8 +200,8 @@ public final class UHCPlugin extends JavaPlugin {
     public ItemStack createGoldenHead() {
         ItemStack item = new ItemStack(Material.GOLDEN_APPLE);
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(color(getConfig().getString("golden-head.name", "&6Cabeza Dorada")));
-        meta.setLore(List.of(color("&7Cura más que una manzana dorada normal.")));
+        meta.setDisplayName(color(tr("golden-head.name")));
+        meta.setLore(List.of(color(tr("golden-head.lore"))));
         meta.getPersistentDataContainer().set(goldenHeadKey, PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);
         return item;

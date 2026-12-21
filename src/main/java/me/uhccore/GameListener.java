@@ -24,11 +24,9 @@ import java.util.List;
 public final class GameListener implements Listener {
 
     private final UHCPlugin plugin;
-    private final TimeBomb timeBomb;
 
     public GameListener(UHCPlugin plugin) {
         this.plugin = plugin;
-        this.timeBomb = new TimeBomb(plugin);
     }
 
     @EventHandler
@@ -52,14 +50,14 @@ public final class GameListener implements Listener {
         SkullMeta meta = (SkullMeta) head.getItemMeta();
         // El perfil del jugador online incluye sus texturas (skin actual, tambien las personalizadas).
         meta.setOwnerProfile(victim.getPlayerProfile());
-        meta.setDisplayName(ChatColor.RESET + "Cabeza de " + victim.getName());
+        meta.setDisplayName(ChatColor.RESET + UHCPlugin.color(plugin.tr("head.name", "player", victim.getName())));
         head.setItemMeta(meta);
 
         if (plugin.getConfig().getBoolean("scenarios.timebomb", false)) {
             List<ItemStack> loot = new ArrayList<>(e.getDrops());
             loot.add(head);
             e.getDrops().clear();
-            timeBomb.spawn(victim, loot);
+            plugin.timeBomb().spawn(victim, loot);
         } else {
             victim.getWorld().dropItemNaturally(victim.getLocation(), head);
         }
@@ -73,8 +71,10 @@ public final class GameListener implements Listener {
             Location l = victim.getLocation();
             String msg = e.getDeathMessage();
             if (msg != null) {
-                e.setDeathMessage(msg + UHCPlugin.color(" &7[" + l.getBlockX() + ", "
-                        + l.getBlockY() + ", " + l.getBlockZ() + "]"));
+                e.setDeathMessage(msg + UHCPlugin.color(plugin.tr("death.coordinates",
+                        "x", String.valueOf(l.getBlockX()),
+                        "y", String.valueOf(l.getBlockY()),
+                        "z", String.valueOf(l.getBlockZ()))));
             }
         }
 
