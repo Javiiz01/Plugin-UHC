@@ -1,4 +1,4 @@
-# UHCCore (Spigot / Paper 1.21.11, Java 21)
+# NeoUHC (Spigot / Paper 1.21.11, Java 21)
 
 ## Build
     mvn clean package
