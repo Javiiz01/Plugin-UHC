@@ -15,7 +15,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class TeamManager {
 
     public static final class UHCTeam {
-        private final String name;
+        private String name;
+        private char color = 'b';
+        private long lastRename;
         private UUID leader;
         private final Set<UUID> members = new LinkedHashSet<>();
 
@@ -27,6 +29,11 @@ public final class TeamManager {
 
         public String name() {
             return name;
+        }
+
+        /** Codigo de color (0-9, a-f) del equipo. */
+        public char color() {
+            return color;
         }
 
         public UUID leader() {
@@ -45,7 +52,7 @@ public final class TeamManager {
 
     private final UHCPlugin plugin;
     private final Map<String, UHCTeam> teams = new LinkedHashMap<>();
-    private final Map<UUID, UHCTeam> byPlayer = new HashMap<>();
+    private final Map<UUID, UHCTeam> byPlayer = new ConcurrentHashMap<>();
     private final Map<UUID, Invite> invites = new HashMap<>();
     // Se consulta desde el hilo asincrono del chat, por eso es concurrente.
     private final Set<UUID> chatMode = ConcurrentHashMap.newKeySet();
@@ -86,7 +93,88 @@ public final class TeamManager {
         return team == null ? null : team.name();
     }
 
+    /** Color del equipo como codigo & (por ejemplo "&b"). */
+    public String colorOf(UHCTeam team) {
+        return "&" + team.color();
+    }
+
     // Cada metodo devuelve null si todo salio bien, o un mensaje de error.
+
+    public String rename(Player p, String newName) {
+        UHCTeam team = byPlayer.get(p.getUniqueId());
+        if (team == null) {
+            return plugin.tr("team.not-in-team");
+        }
+        if (!team.leader().equals(p.getUniqueId())) {
+            return plugin.tr("team.leader-only");
+        }
+        if (!newName.matches("[A-Za-z0-9_]{1,16}")) {
+            return plugin.tr("team.invalid-name");
+        }
+        String oldKey = team.name().toLowerCase();
+        String newKey = newName.toLowerCase();
+        if (!newKey.equals(oldKey) && teams.containsKey(newKey)) {
+            return plugin.tr("team.name-taken");
+        }
+        long cooldown = Math.max(0, plugin.getConfig().getLong("team.rename-cooldown-seconds", 30)) * 1000L;
+        long left = team.lastRename + cooldown - System.currentTimeMillis();
+        if (team.lastRename > 0 && left > 0) {
+            return plugin.tr("team.rename-cooldown", "seconds", String.valueOf((long) Math.ceil(left / 1000.0)));
+        }
+        String oldName = team.name();
+        teams.remove(oldKey);
+        team.name = newName;
+        team.lastRename = System.currentTimeMillis();
+        teams.put(newKey, team);
+        invites.replaceAll((id, inv) -> inv.teamKey().equals(oldKey) ? new Invite(newKey, inv.expiresAt()) : inv);
+        broadcast(team, plugin.tr("team.rename-done", "player", p.getName(), "old", oldName, "team", newName));
+        return null;
+    }
+
+    public String kick(Player leader, String targetName) {
+        UHCTeam team = byPlayer.get(leader.getUniqueId());
+        if (team == null) {
+            return plugin.tr("team.not-in-team");
+        }
+        if (!team.leader().equals(leader.getUniqueId())) {
+            return plugin.tr("team.leader-only");
+        }
+        UUID targetId = null;
+        for (UUID id : team.members()) {
+            String n = Bukkit.getOfflinePlayer(id).getName();
+            if (n != null && n.equalsIgnoreCase(targetName)) {
+                targetId = id;
+                break;
+            }
+        }
+        if (targetId == null) {
+            return plugin.tr("team.kick-not-member", "player", targetName);
+        }
+        if (targetId.equals(leader.getUniqueId())) {
+            return plugin.tr("team.kick-self");
+        }
+        String name = Bukkit.getOfflinePlayer(targetId).getName();
+        chatMode.remove(targetId);
+        removeMember(team, targetId);
+        broadcast(team, plugin.tr("team.kick-broadcast", "player", name != null ? name : targetName));
+        Player target = Bukkit.getPlayer(targetId);
+        if (target != null) {
+            plugin.msg(target, "team.kicked", "team", team.name());
+        }
+        return null;
+    }
+
+    public String setColor(Player p, char code) {
+        UHCTeam team = byPlayer.get(p.getUniqueId());
+        if (team == null) {
+            return plugin.tr("team.not-in-team");
+        }
+        if (!team.leader().equals(p.getUniqueId())) {
+            return plugin.tr("team.leader-only");
+        }
+        team.color = code;
+        return null;
+    }
 
     public String create(Player p, String name) {
         if (!name.matches("[A-Za-z0-9_]{1,16}")) {

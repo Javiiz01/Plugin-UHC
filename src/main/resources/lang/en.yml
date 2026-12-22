@@ -18,7 +18,7 @@ death:
 golden-head:
   name: "&6Golden Head"
   lore: "&7Heals more than a normal golden apple."
-  cooldown: "&cWait &f{seconds}s &cbefore eating another Golden Head."
+  cooldown: "&cYou can eat another Golden Head in &f{seconds}s&c."
 
 pvp:
   enabled-chat: "&cPvP has been ENABLED."
@@ -56,10 +56,10 @@ team:
   left: "&eYou left your team."
   list-none: "&7There are no teams."
   list-header: "&eTeams:"
-  list-entry: "&b{team} &7({count}/{max})"
+  list-entry: "{color}{team} &7({count}/{max})"
   list-hint: "&7Use /team info <team> to see its members."
   info-not-found: "&cThere is no team named {team}."
-  info-header: "&6&m   &r &eTeam &b{team} &6&m   "
+  info-header: "&6&m   &r &eTeam {color}{team} &6&m   "
   info-leader: "&eLeader: &f{player}"
   info-members: "&eMembers ({count}/{max}):"
   info-member-online: " &7- &a{player}{tag}"
@@ -68,15 +68,40 @@ team:
   chat-on: "&aTeam chat ENABLED: what you type is only seen by your team. Use /tc to turn it off."
   chat-off: "&eTeam chat disabled."
   chat-format: "&b[Team] &f{player}&7: &f{message}"
+  leader-only: "&cOnly the team leader can do that."
+  rename-usage: "&cUsage: /team rename <name>"
+  rename-cooldown: "&cYou can rename the team again in &f{seconds}s&c."
+  rename-done: "&e{player} renamed the team from &f{old} &eto &f{team}&e."
+  kick-usage: "&cUsage: /team kick <player>"
+  kick-not-member: "&c{player} is not in your team."
+  kick-self: "&cYou cannot kick yourself. Use /team leave."
+  kick-broadcast: "&e{player} was kicked from the team."
+  kicked: "&cYou were kicked from the team &f{team}&c."
+  color-menu-title: "Team color"
+  color-menu-click: "&7Click to use this color"
+  color-set: "&aTeam color changed: {color}{team}"
+  color-names: ["Black", "Dark Blue", "Dark Green", "Dark Aqua", "Dark Red", "Purple", "Gold", "Gray", "Dark Gray", "Blue", "Green", "Aqua", "Red", "Pink", "Yellow", "White"]
+  info-list-header: "&eTeams &7(click one to see its members):"
+  info-hover-title: "&eMembers:"
+  tl-header: "&eYour teammates' coordinates:"
+  tl-entry: " &a{player} &7- &f{x}, {y}, {z} &7({world}, {distance} blocks)"
+  tl-offline: " &8{player} &7- offline"
+  tl-alone: "&7You have no teammates."
   help:
     - "&eTeam commands:"
     - "&f/team create <name> &7- Create a team"
     - "&f/team invite <player> &7- Invite a player (click to accept)"
     - "&f/team accept &7- Accept the invitation"
     - "&f/team leave &7- Leave your team"
+    - "&f/team kick <player> &7- Kick a member (leader)"
+    - "&f/team rename <name> &7- Rename your team (leader)"
+    - "&f/team color &7- Choose the team color (leader)"
     - "&f/team list &7- List all teams"
-    - "&f/team info [team] &7- Show the members of a team"
+    - "&f/team info [team] &7- Teams (click one) or the members of a team"
+    - "&f/t i &7- Quick info of your own team"
+    - "&f/tl &7- Coordinates of your teammates"
     - "&f/tc [message] &7- Team chat (no message: toggle)"
+    - "&f/lb [kills|kdr] &7- Leaderboards"
 
 uhc:
   help:
@@ -86,8 +111,11 @@ uhc:
     - "&f/uhc pvp <on|off> &7- on enables PvP, off disables it"
     - "&f/uhc tprandom &7- Random teleport for everyone"
     - "&f/uhc scenario <cutclean|timebomb> [on|off] &7- Scenarios"
+    - "&f/uhc border <start|speed|size|center|reset> &7- Control the world border"
+    - "&f/uhc regen <on|off> &7- Enable or disable natural regeneration"
     - "&f/uhc reset <kills|teams> &7- Reset kills or teams"
     - "&f/uhc reload &7- Reload the configuration and language"
+    - "&f/uhc version &7- Plugin version"
   stopped: "&eGame stopped."
   pvp-status: "&ePvP is currently {state}&e. Use &f/uhc pvp on &eto enable it or &f/uhc pvp off &eto disable it."
   pvp-state-on: "&aACTIVE"
@@ -100,6 +128,28 @@ uhc:
   reset-usage: "&cUsage: /uhc reset <kills|teams>"
   reset-kills: "&aKills reset."
   reset-teams: "&aTeams reset."
+  border-usage: "&cUsage: /uhc border start <minutes> | speed <minutes> | size <blocks> [seconds] | center <x> <z> | reset"
+  border-reset: "&aThe border was reset to its starting position and size."
+  border-no-start: "&cThere is no saved starting border for this world."
+  border-center-usage: "&cUsage: /uhc border center <x> <z> (you can use ~ for your position)"
+  border-center-set: "&aBorder center set to &f{x}, {z}&a."
+  border-size-usage: "&cUsage: /uhc border size <blocks> [seconds]"
+  border-size-set: "&aBorder size set to &f{size} &ablocks."
+  border-size-moving: "&aThe border will change to &f{size} &ablocks in &f{seconds}s&a."
+  border-invalid-coords: "&cInvalid coordinates (use numbers, or ~ to use your position)."
+  border-invalid-size: "&cThe size must be between 1 and 59999968 blocks."
+  border-status: "&eBorder: it starts moving &f{start} min &eafter the game starts and takes &f{speed} min &eto reach &f{size} &eblocks. Use /uhc border <start|speed> <minutes>."
+  border-invalid: "&cEnter a valid number of minutes (for example 10 or 2.5)."
+  border-already-moving: "&cThe border has already started moving. Use /uhc border speed <minutes> to change its speed."
+  border-start-running: "&aThe border will start moving in &f{minutes} min&a."
+  border-start-idle: "&aThe border will start moving &f{minutes} min &aafter the game starts."
+  border-speed-running: "&aThe border will reach its final size in &f{minutes} min &afrom now."
+  border-speed-idle: "&aThe border will take &f{minutes} min &ato reach its final size."
+  regen-status: "&eNatural regeneration is {state}&e. Use &f/uhc regen on &eor &f/uhc regen off&e."
+  regen-usage: "&cUsage: /uhc regen <on|off>"
+  regen-on: "&aNatural regeneration has been ENABLED."
+  regen-off: "&cNatural regeneration has been DISABLED."
+  version: "&6UHCCore &7v{version} &8| &7Server {minecraft}"
 
 game:
   already-running: "&cA game is already in progress. Use /uhc stop to stop it."
@@ -113,8 +163,13 @@ game:
   border-title: "&c&lTHE BORDER IS SHRINKING!"
   border-subtitle: "&eMove towards the center"
   border-broadcast: "&cThe border starts shrinking to &f{size} &cblocks (in {time})."
+  border-speedup: "&cThe border is moving faster! It will reach {size} blocks in {minutes} min."
   eliminated-disconnect: "&e{player} was eliminated for not returning in time."
   unknown-player: "A player"
+  away: "&e{player} disconnected during the game! They have &f{time} &eto come back."
+  away-combat: "&c{player} disconnected while in combat with &f{opponent}&c! They have &f{time} &cto come back."
+  away-countdown: "&e{player} has &f{time} &eleft to reconnect."
+  reconnected: "&a{player} reconnected."
   no-winners-chat: "&eThe game ended with no winners."
   no-winners-title: "&e&lGAME OVER"
   team-winner: "Team {team}"
@@ -128,7 +183,34 @@ timebomb:
   hologram: "&c&l{seconds}s"
 
 nametag:
-  prefix: "&b[{team}] &r"
+  prefix: "{color}[{team}] &r"
+
+combat:
+  enter: "&cYou are in combat! Do not log out for &f{seconds}s&c."
+  leave: "&aYou are no longer in combat."
+  actionbar: "&cIn combat: &f{seconds}s"
+  logout: "&e{player} logged out while in combat and was eliminated."
+  third-party: "&cYou cannot hit that player: one of you is fighting someone else."
+
+chat:
+  team-prefix: "{color}[{team}] &r"
+
+leaderboard:
+  usage: "&cUsage: /leaderboard [kills|kdr]"
+  kills-title: "&6&m   &r &e&lTop Kills &6&m   "
+  kdr-title: "&6&m   &r &e&lTop KDR &6&m   "
+  empty: "&7No data yet."
+  entry: "&e{pos}. &f{player} &7- &a{kills} kills &8| &c{deaths} deaths &8| &eKDR {kdr}"
+
+tab:
+  format: "&f{player} &c{hearts}❤ &7{ping}ms"
+
+join:
+  message:
+    - "&8&m                                   "
+    - "&6&lUHCCore &7v{version}"
+    - "&7Use &f/team &7to manage your team, &f/tl &7for your teammates' coordinates and &f/lb &7for the leaderboards."
+    - "&8&m                                   "
 
 scoreboard:
   # Lines from top to bottom (max 15). "" = blank line. Colors are set in config.yml > scoreboard.colors
@@ -142,18 +224,18 @@ scoreboard:
   #   %border_radius% %border_min_x% %border_max_x% %border_min_z% %border_max_z%
   #   %border_center_x% %border_center_z% %border_distance%
   lines:
-    - "%c_label%Kills: %c_value%%kills%"
-    - "%c_label%Team: %c_team%%team%"
+    - "&8&m                      "
+    - "&6&l» %c_label%Kills: %c_value%%kills%"
+    - "&6&l» %c_label%Team: %c_team%%team%"
     - "%team_members%"
-    - ""
-    - "%c_label%PvP: %pvp%"
-    - "%c_label%Border in: %c_value%%border_timer%"
-    - "%c_label%Time: %c_value%%time%"
-    - ""
-    - "%c_label%Alive: %c_value%%alive% %c_muted%| %c_label%Teams: %c_value%%alive_teams%"
-    - ""
-    - "%c_label%Border: %c_value%%border_radius%"
-    - "%c_label%Distance: %c_value%%border_distance%"
+    - "&8&m                      "
+    - "&6&l» %c_label%Time: %c_value%%time%"
+    - "&6&l» %c_label%PvP: %pvp%"
+    - "&6&l» %c_label%Border in: %c_value%%border_timer%"
+    - "&8&m                      "
+    - "&6&l» %c_label%Alive: %c_value%%alive% %c_muted%| %c_label%Teams: %c_value%%alive_teams%"
+    - "&6&l» %c_label%Border: %c_value%%border_radius% %c_muted%| %c_label%Dist: %c_value%%border_distance%"
+    - "&8&m                      "
   pvp-on: "%c_on%ACTIVE"
   pvp-off: "%c_off%INACTIVE"
   pvp-off-timer: "%c_off%INACTIVE %c_muted%(%c_value%{time}%c_muted%)"

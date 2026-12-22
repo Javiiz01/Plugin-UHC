@@ -1,10 +1,12 @@
 package me.uhccore;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -14,7 +16,7 @@ import java.util.Locale;
 public final class UHCCommand implements TabExecutor {
 
     private static final List<String> SUBCOMMANDS =
-            List.of("start", "stop", "pvp", "tprandom", "scenario", "reset", "reload");
+            List.of("start", "stop", "pvp", "tprandom", "scenario", "border", "regen", "reset", "reload", "version");
     private static final List<String> SCENARIOS = List.of("cutclean", "timebomb");
     private static final List<String> RESETS = List.of("kills", "teams");
 
@@ -73,7 +75,11 @@ public final class UHCCommand implements TabExecutor {
                 }
             }
             case "scenario" -> scenario(sender, args);
+            case "border" -> border(sender, args);
+            case "regen" -> regen(sender, args);
             case "reset" -> reset(sender, args);
+            case "version" -> plugin.msg(sender, "uhc.version", "version", plugin.version(),
+                    "minecraft", plugin.getServer().getBukkitVersion());
             case "reload" -> {
                 plugin.reloadAll();
                 plugin.msg(sender, "general.reloaded");
@@ -81,6 +87,151 @@ public final class UHCCommand implements TabExecutor {
             default -> help(sender);
         }
         return true;
+    }
+
+    private static String num(double value) {
+        return value == Math.floor(value) ? String.valueOf((long) value) : String.valueOf(value);
+    }
+
+    /** Parsea una coordenada; con ~ es relativa a la posicion del jugador. null si no es valida. */
+    private static Double coord(String arg, double base, boolean relativeAllowed) {
+        try {
+            if (arg.startsWith("~")) {
+                if (!relativeAllowed) {
+                    return null;
+                }
+                String rest = arg.substring(1);
+                return base + (rest.isEmpty() ? 0 : Double.parseDouble(rest.replace(',', '.')));
+            }
+            return Double.parseDouble(arg.replace(',', '.'));
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    /** /uhc border [start|speed <min>] [size <bloques> [segundos]] [center <x> <z>] [reset] */
+    private void border(CommandSender sender, String[] args) {
+        World world = worldFor(sender);
+        if (args.length == 1) {
+            FileConfiguration c = plugin.getConfig();
+            plugin.msg(sender, "uhc.border-status",
+                    "start", num(c.getDouble("border.shrink-start-minutes", 45)),
+                    "speed", num(c.getDouble("border.shrink-duration-minutes", 30)),
+                    "size", num(c.getDouble("border.final-size", 100)));
+            return;
+        }
+        String sub = args[1].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "reset" -> {
+                if (plugin.game().resetBorder(world)) {
+                    plugin.broadcast(plugin.tr("uhc.border-reset"));
+                } else {
+                    plugin.msg(sender, "uhc.border-no-start");
+                }
+            }
+            case "center" -> borderCenter(sender, world, args);
+            case "size" -> borderSize(sender, world, args);
+            case "start", "speed" -> borderMinutes(sender, sub, args);
+            default -> plugin.msg(sender, "uhc.border-usage");
+        }
+        plugin.scoreboard().updateAll();
+    }
+
+    private void borderCenter(CommandSender sender, World world, String[] args) {
+        if (args.length < 4) {
+            plugin.msg(sender, "uhc.border-center-usage");
+            return;
+        }
+        Location base = sender instanceof Player p ? p.getLocation() : null;
+        Double x = coord(args[2], base == null ? 0 : base.getX(), base != null);
+        Double z = coord(args[3], base == null ? 0 : base.getZ(), base != null);
+        if (x == null || z == null || Math.abs(x) > 29999984 || Math.abs(z) > 29999984) {
+            plugin.msg(sender, "uhc.border-invalid-coords");
+            return;
+        }
+        world.getWorldBorder().setCenter(x, z);
+        plugin.msg(sender, "uhc.border-center-set", "x", num(x), "z", num(z));
+    }
+
+    private void borderSize(CommandSender sender, World world, String[] args) {
+        if (args.length < 3) {
+            plugin.msg(sender, "uhc.border-size-usage");
+            return;
+        }
+        double size;
+        long seconds = 0;
+        try {
+            size = Double.parseDouble(args[2].replace(',', '.'));
+            if (args.length >= 4) {
+                seconds = Long.parseLong(args[3]);
+            }
+        } catch (NumberFormatException ex) {
+            plugin.msg(sender, "uhc.border-size-usage");
+            return;
+        }
+        if (Double.isNaN(size) || size < 1 || size > 59999968 || seconds < 0) {
+            plugin.msg(sender, "uhc.border-invalid-size");
+            return;
+        }
+        if (seconds > 0) {
+            world.getWorldBorder().setSize(size, seconds);
+            plugin.msg(sender, "uhc.border-size-moving", "size", num(size), "seconds", String.valueOf(seconds));
+        } else {
+            world.getWorldBorder().setSize(size);
+            plugin.msg(sender, "uhc.border-size-set", "size", num(size));
+        }
+    }
+
+    private void borderMinutes(CommandSender sender, String sub, String[] args) {
+        GameManager game = plugin.game();
+        if (args.length < 3) {
+            plugin.msg(sender, "uhc.border-usage");
+            return;
+        }
+        double minutes;
+        try {
+            minutes = Double.parseDouble(args[2].replace(',', '.'));
+        } catch (NumberFormatException ex) {
+            plugin.msg(sender, "uhc.border-invalid");
+            return;
+        }
+        if (sub.equals("start")) {
+            if (minutes < 0 || Double.isNaN(minutes) || Double.isInfinite(minutes)) {
+                plugin.msg(sender, "uhc.border-invalid");
+            } else if (game.hasBorderStarted()) {
+                plugin.msg(sender, "uhc.border-already-moving");
+            } else {
+                boolean running = game.setBorderStart(minutes);
+                plugin.msg(sender, running ? "uhc.border-start-running" : "uhc.border-start-idle",
+                        "minutes", num(minutes));
+            }
+        } else {
+            if (minutes <= 0 || Double.isNaN(minutes) || Double.isInfinite(minutes)) {
+                plugin.msg(sender, "uhc.border-invalid");
+            } else {
+                boolean moving = game.setBorderSpeed(minutes);
+                plugin.msg(sender, moving ? "uhc.border-speed-running" : "uhc.border-speed-idle",
+                        "minutes", num(minutes));
+            }
+        }
+    }
+
+    /** /uhc regen <on|off> : activa o desactiva la regeneracion natural. */
+    private void regen(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            plugin.msg(sender, "uhc.regen-status", "state",
+                    plugin.tr(plugin.naturalRegenAllowed() ? "general.enabled" : "general.disabled"));
+            return;
+        }
+        if (args[1].equalsIgnoreCase("on")) {
+            plugin.setRegenOverride(true);
+            plugin.broadcast(plugin.tr("uhc.regen-on"));
+        } else if (args[1].equalsIgnoreCase("off")) {
+            plugin.setRegenOverride(false);
+            plugin.broadcast(plugin.tr("uhc.regen-off"));
+        } else {
+            plugin.msg(sender, "uhc.regen-usage");
+        }
     }
 
     private void reset(CommandSender sender, String[] args) {
@@ -143,6 +294,16 @@ public final class UHCCommand implements TabExecutor {
             return filter(SUBCOMMANDS, args[0]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("pvp")) {
+            return filter(List.of("on", "off"), args[1]);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("border")) {
+            return filter(List.of("start", "speed", "size", "center", "reset"), args[1]);
+        }
+        if ((args.length == 3 || args.length == 4) && args[0].equalsIgnoreCase("border")
+                && args[1].equalsIgnoreCase("center")) {
+            return List.of("~");
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("regen")) {
             return filter(List.of("on", "off"), args[1]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("scenario")) {

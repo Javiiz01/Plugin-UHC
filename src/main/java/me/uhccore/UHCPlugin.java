@@ -23,13 +23,17 @@ import java.util.UUID;
 public final class UHCPlugin extends JavaPlugin {
 
     private final Map<UUID, Integer> kills = new HashMap<>();
+    private final Map<UUID, Integer> deaths = new HashMap<>();
     private Lang lang;
     private TeamManager teams;
     private UHCScoreboard scoreboard;
     private GameManager game;
     private TimeBomb timeBomb;
+    private CombatLog combatLog;
     private NamespacedKey goldenHeadKey;
     private boolean pvp;
+    /** null = reglas normales; true/false = lo fijo un admin con /uhc regen. */
+    private Boolean regenOverride;
 
     @Override
     public void onEnable() {
@@ -45,13 +49,27 @@ public final class UHCPlugin extends JavaPlugin {
 
         getServer().getPluginManager().registerEvents(new GameListener(this), this);
         getServer().getPluginManager().registerEvents(new ScenarioListener(this), this);
+        combatLog = new CombatLog(this);
+        getServer().getPluginManager().registerEvents(combatLog, this);
+        combatLog.start();
+
+        getServer().getPluginManager().registerEvents(new ColorMenu(this), this);
 
         TeamCommand teamCommand = new TeamCommand(this);
         bind("uhc", new UHCCommand(this));
         bind("team", teamCommand);
         bind("tc", teamCommand);
+        bind("tl", teamCommand);
+        bind("leaderboard", new LeaderboardCommand(this));
 
         scoreboard.start();
+
+        String version = getDescription().getVersion();
+        getLogger().info("==============================================");
+        getLogger().info(" UHCCore v" + version + " enabled");
+        getLogger().info(" Language: " + getConfig().getString("language", "en")
+                + " | Server: " + getServer().getBukkitVersion());
+        getLogger().info("==============================================");
     }
 
     @Override
@@ -65,6 +83,10 @@ public final class UHCPlugin extends JavaPlugin {
         if (timeBomb != null) {
             timeBomb.shutdown();
         }
+        if (combatLog != null) {
+            combatLog.shutdown();
+        }
+        getLogger().info("UHCCore v" + getDescription().getVersion() + " disabled");
         if (goldenHeadKey != null) {
             Bukkit.removeRecipe(goldenHeadKey);
         }
@@ -149,6 +171,14 @@ public final class UHCPlugin extends JavaPlugin {
         return timeBomb;
     }
 
+    public CombatLog combatLog() {
+        return combatLog;
+    }
+
+    public String version() {
+        return getDescription().getVersion();
+    }
+
     public NamespacedKey goldenHeadKey() {
         return goldenHeadKey;
     }
@@ -179,6 +209,22 @@ public final class UHCPlugin extends JavaPlugin {
         scoreboard.updateAll();
     }
 
+    public void setRegenOverride(Boolean value) {
+        this.regenOverride = value;
+    }
+
+    public Boolean getRegenOverride() {
+        return regenOverride;
+    }
+
+    /** Si los jugadores pueden regenerar vida de forma natural ahora mismo. */
+    public boolean naturalRegenAllowed() {
+        if (regenOverride != null) {
+            return regenOverride;
+        }
+        return !(getConfig().getBoolean("game.disable-natural-regen", true) && game.isActive());
+    }
+
     public int getKills(UUID id) {
         return kills.getOrDefault(id, 0);
     }
@@ -189,6 +235,37 @@ public final class UHCPlugin extends JavaPlugin {
 
     public void resetKills() {
         kills.clear();
+        deaths.clear();
+    }
+
+    public int getDeaths(UUID id) {
+        return deaths.getOrDefault(id, 0);
+    }
+
+    public void addDeath(UUID id) {
+        deaths.merge(id, 1, Integer::sum);
+    }
+
+    public Map<UUID, Integer> killsMap() {
+        return java.util.Collections.unmodifiableMap(kills);
+    }
+
+    public Map<UUID, Integer> deathsMap() {
+        return java.util.Collections.unmodifiableMap(deaths);
+    }
+
+    /** Item de cabeza con la skin del jugador. */
+    public ItemStack createHead(String playerName, org.bukkit.profile.PlayerProfile profile) {
+        ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+        org.bukkit.inventory.meta.SkullMeta meta = (org.bukkit.inventory.meta.SkullMeta) head.getItemMeta();
+        if (profile != null) {
+            meta.setOwnerProfile(profile);
+        }
+        meta.setDisplayName(ChatColor.RESET + color(tr("head.name", "player", playerName)));
+        // Oculta la linea "Dynamic" del tooltip de la cabeza.
+        meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+        head.setItemMeta(meta);
+        return head;
     }
 
     public void resetTeams() {

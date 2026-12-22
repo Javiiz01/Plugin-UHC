@@ -5,6 +5,7 @@ import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.chat.hover.content.Text;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -20,7 +21,8 @@ import java.util.UUID;
 /** Maneja /team (alias /t) y /tc (alias /teamchat). */
 public final class TeamCommand implements TabExecutor {
 
-    private static final List<String> SUBCOMMANDS = List.of("create", "invite", "accept", "leave", "list", "info", "chat");
+    private static final List<String> SUBCOMMANDS =
+            List.of("create", "invite", "accept", "leave", "list", "info", "i", "rename", "kick", "color", "chat");
 
     private final UHCPlugin plugin;
 
@@ -36,6 +38,10 @@ public final class TeamCommand implements TabExecutor {
         }
         if (cmd.getName().equalsIgnoreCase("tc")) {
             chat(p, args, 0);
+            return true;
+        }
+        if (cmd.getName().equalsIgnoreCase("tl")) {
+            teamLocations(p);
             return true;
         }
         if (args.length == 0) {
@@ -93,7 +99,7 @@ public final class TeamCommand implements TabExecutor {
                 plugin.msg(p, "team.left");
             }
             case "list" -> list(p);
-            case "info" -> {
+            case "info", "i" -> {
                 TeamManager.UHCTeam team;
                 if (args.length >= 2) {
                     team = tm.find(args[1]);
@@ -101,14 +107,43 @@ public final class TeamCommand implements TabExecutor {
                         plugin.msg(p, "team.info-not-found", "team", args[1]);
                         return true;
                     }
-                } else {
+                } else if (args[0].equalsIgnoreCase("i")) {
+                    // /t i : tu propio equipo, al instante
                     team = tm.getTeam(p.getUniqueId());
                     if (team == null) {
                         plugin.msg(p, "team.not-in-team");
                         return true;
                     }
+                } else {
+                    // /team info : lista de equipos con clic para ver los miembros
+                    infoList(p);
+                    return true;
                 }
                 info(p, team);
+                return true;
+            }
+            case "rename" -> {
+                if (args.length < 2) {
+                    plugin.msg(p, "team.rename-usage");
+                    return true;
+                }
+                error = tm.rename(p, args[1]);
+                if (error != null) {
+                    plugin.send(p, error);
+                }
+            }
+            case "kick" -> {
+                if (args.length < 2) {
+                    plugin.msg(p, "team.kick-usage");
+                    return true;
+                }
+                error = tm.kick(p, args[1]);
+                if (error != null) {
+                    plugin.send(p, error);
+                }
+            }
+            case "color" -> {
+                ColorMenu.open(plugin, p);
                 return true;
             }
             case "chat" -> chat(p, args, 1);
@@ -156,7 +191,7 @@ public final class TeamCommand implements TabExecutor {
         }
         plugin.msg(p, "team.list-header");
         for (TeamManager.UHCTeam team : plugin.teams().all()) {
-            plugin.msg(p, "team.list-entry", "team", team.name(),
+            plugin.msg(p, "team.list-entry", "team", team.name(), "color", plugin.teams().colorOf(team),
                     "count", String.valueOf(team.members().size()),
                     "max", String.valueOf(plugin.teams().maxSize()));
         }
@@ -166,7 +201,8 @@ public final class TeamCommand implements TabExecutor {
     /** /team info <equipo>: lider y miembros (conectados en verde). */
     private void info(Player p, TeamManager.UHCTeam team) {
         OfflinePlayer leader = Bukkit.getOfflinePlayer(team.leader());
-        p.sendMessage(UHCPlugin.color(plugin.tr("team.info-header", "team", team.name())));
+        p.sendMessage(UHCPlugin.color(plugin.tr("team.info-header", "team", team.name(),
+                "color", plugin.teams().colorOf(team))));
         plugin.msg(p, "team.info-leader", "player", leader.getName() != null ? leader.getName() : "???");
         plugin.msg(p, "team.info-members", "count", String.valueOf(team.members().size()),
                 "max", String.valueOf(plugin.teams().maxSize()));
@@ -176,6 +212,65 @@ public final class TeamCommand implements TabExecutor {
             String tag = id.equals(team.leader()) ? plugin.tr("team.info-leader-tag") : "";
             p.sendMessage(UHCPlugin.color(plugin.tr(op.isOnline() ? "team.info-member-online" : "team.info-member-offline",
                     "player", name, "tag", tag)));
+        }
+    }
+
+    /** /team info : cada equipo es clicable (clic izquierdo = ver miembros) y al pasar el raton muestra sus miembros. */
+    private void infoList(Player p) {
+        if (plugin.teams().all().isEmpty()) {
+            plugin.msg(p, "team.list-none");
+            return;
+        }
+        plugin.msg(p, "team.info-list-header");
+        for (TeamManager.UHCTeam team : plugin.teams().all()) {
+            String label = " " + plugin.teams().colorOf(team) + team.name() + " &7(" + team.members().size()
+                    + "/" + plugin.teams().maxSize() + ")";
+            TextComponent line = new TextComponent(TextComponent.fromLegacyText(UHCPlugin.color(label)));
+            line.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/team info " + team.name()));
+            StringBuilder hover = new StringBuilder(plugin.tr("team.info-hover-title"));
+            for (UUID id : team.members()) {
+                OfflinePlayer op = Bukkit.getOfflinePlayer(id);
+                String name = op.getName() != null ? op.getName() : "???";
+                hover.append('\n').append(plugin.tr(op.isOnline() ? "team.info-member-online" : "team.info-member-offline",
+                        "player", name, "tag", id.equals(team.leader()) ? plugin.tr("team.info-leader-tag") : ""));
+            }
+            line.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                    new Text(TextComponent.fromLegacyText(UHCPlugin.color(hover.toString())))));
+            p.spigot().sendMessage(line);
+        }
+    }
+
+    /** /tl : coordenadas de tus companeros de equipo. */
+    private void teamLocations(Player p) {
+        TeamManager.UHCTeam team = plugin.teams().getTeam(p.getUniqueId());
+        if (team == null) {
+            plugin.msg(p, "team.not-in-team");
+            return;
+        }
+        boolean any = false;
+        plugin.msg(p, "team.tl-header");
+        for (UUID id : team.members()) {
+            if (id.equals(p.getUniqueId())) {
+                continue;
+            }
+            any = true;
+            OfflinePlayer op = Bukkit.getOfflinePlayer(id);
+            String name = op.getName() != null ? op.getName() : "???";
+            Player member = Bukkit.getPlayer(id);
+            if (member == null) {
+                plugin.msg(p, "team.tl-offline", "player", name);
+                continue;
+            }
+            Location l = member.getLocation();
+            boolean sameWorld = l.getWorld() != null && l.getWorld().equals(p.getWorld());
+            plugin.msg(p, "team.tl-entry", "player", name,
+                    "x", String.valueOf(l.getBlockX()), "y", String.valueOf(l.getBlockY()),
+                    "z", String.valueOf(l.getBlockZ()),
+                    "world", l.getWorld() != null ? l.getWorld().getName() : "?",
+                    "distance", sameWorld ? String.valueOf((int) l.distance(p.getLocation())) : "?");
+        }
+        if (!any) {
+            plugin.msg(p, "team.tl-alone");
         }
     }
 
@@ -197,7 +292,7 @@ public final class TeamCommand implements TabExecutor {
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
-        if (cmd.getName().equalsIgnoreCase("tc")) {
+        if (cmd.getName().equalsIgnoreCase("tc") || cmd.getName().equalsIgnoreCase("tl")) {
             return List.of();
         }
         if (args.length == 1) {
@@ -212,7 +307,20 @@ public final class TeamCommand implements TabExecutor {
             }
             return filter(names, args[1]);
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("info")) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("kick") && sender instanceof Player kp) {
+            TeamManager.UHCTeam mine = plugin.teams().getTeam(kp.getUniqueId());
+            List<String> names = new ArrayList<>();
+            if (mine != null) {
+                for (UUID id : mine.members()) {
+                    String n = Bukkit.getOfflinePlayer(id).getName();
+                    if (n != null && !id.equals(kp.getUniqueId())) {
+                        names.add(n);
+                    }
+                }
+            }
+            return filter(names, args[1]);
+        }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("info") || args[0].equalsIgnoreCase("i"))) {
             List<String> names = new ArrayList<>();
             for (TeamManager.UHCTeam team : plugin.teams().all()) {
                 names.add(team.name());

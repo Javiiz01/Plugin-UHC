@@ -49,7 +49,7 @@ public final class UHCScoreboard {
     }
 
     public void start() {
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::updateAll, 1L, 20L);
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::updateAll, 1L, 10L);
     }
 
     public void stop() {
@@ -98,6 +98,8 @@ public final class UHCScoreboard {
         }
         obj.setDisplayName(UHCPlugin.color(plugin.getConfig().getString("scoreboard.title", "&6&lUHC")));
         syncNametags(sb);
+        syncHearts(sb);
+        updateTabName(p);
 
         List<String> lines = buildLines(p);
         for (int i = 0; i < MAX_LINES; i++) {
@@ -126,7 +128,8 @@ public final class UHCScoreboard {
         }
 
         TeamManager.UHCTeam team = plugin.teams().getTeam(p.getUniqueId());
-        String teamName = team == null ? plugin.tr("scoreboard.no-team") : team.name();
+        String teamName = team == null ? plugin.tr("scoreboard.no-team")
+                : plugin.teams().colorOf(team) + team.name();
 
         String pvpText;
         if (plugin.isPvp()) {
@@ -187,6 +190,29 @@ public final class UHCScoreboard {
         return colored;
     }
 
+    /** Corazones de vida debajo del nombre de cada jugador. */
+    private void syncHearts(Scoreboard sb) {
+        Objective hp = sb.getObjective("uhc_hp");
+        boolean wanted = plugin.getConfig().getBoolean("tab.hearts-below-name", true);
+        if (wanted && hp == null) {
+            hp = sb.registerNewObjective("uhc_hp", Criteria.HEALTH, UHCPlugin.color("&c\u2764"));
+            hp.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        } else if (!wanted && hp != null) {
+            hp.unregister();
+        }
+    }
+
+    /** Nombre en el tabulador: [equipo] Nick 10 corazones, ping (el equipo lo pone el prefijo del scoreboard). */
+    private void updateTabName(Player p) {
+        if (!plugin.getConfig().getBoolean("tab.enabled", true)) {
+            p.setPlayerListName(null);
+            return;
+        }
+        int hearts = (int) Math.ceil((p.getHealth() + p.getAbsorptionAmount()) / 2.0);
+        p.setPlayerListName(UHCPlugin.color(plugin.tr("tab.format", "player", p.getName(),
+                "hearts", String.valueOf(hearts), "ping", String.valueOf(p.getPing()))));
+    }
+
     private String applyColors(String text) {
         String result = text;
         for (Map.Entry<String, String[]> e : COLORS.entrySet()) {
@@ -215,7 +241,8 @@ public final class UHCScoreboard {
                     bt = sb.registerNewTeam(key);
                 }
                 stale.remove(key);
-                bt.setPrefix(UHCPlugin.color(plugin.tr("nametag.prefix", "team", ut.name())));
+                bt.setPrefix(UHCPlugin.color(plugin.tr("nametag.prefix", "team", ut.name(),
+                        "color", plugin.teams().colorOf(ut))));
                 Set<String> wanted = new HashSet<>();
                 for (UUID id : ut.members()) {
                     Player member = Bukkit.getPlayer(id);

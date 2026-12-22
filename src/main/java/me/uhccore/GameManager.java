@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
@@ -39,7 +40,25 @@ public final class GameManager {
     private State state = State.IDLE;
     private World world;
     private final Set<UUID> alive = new LinkedHashSet<>();
-    private final Map<UUID, Long> disconnectedAt = new HashMap<>();
+    /** Jugadores desconectados durante la partida (con tiempo para volver). */
+    private final Map<UUID, Away> away = new HashMap<>();
+    /** Eliminados mientras estaban desconectados: al volver se les vacia el inventario (el botin ya esta en un cofre). */
+    private final Set<UUID> eliminatedAway = new HashSet<>();
+
+    private static final class Away {
+        final long since;
+        final long limit;
+        final Location loc;
+        final List<ItemStack> loot;
+        final Set<Long> announced = new HashSet<>();
+
+        Away(long since, long limit, Location loc, List<ItemStack> loot) {
+            this.since = since;
+            this.limit = limit;
+            this.loc = loc;
+            this.loot = loot;
+        }
+    }
     private final Map<UUID, Location> deathSpots = new HashMap<>();
     /** Jugadores que estan de espectador porque murieron (para volver a meterlos en la siguiente partida). */
     private final Set<UUID> deadSpectators = new HashSet<>();
@@ -49,14 +68,44 @@ public final class GameManager {
     private long pvpAt;
     private long shrinkAt;
     private long shrinkDuration;
+    private long shrinkEndAt;
     private int countdownLeft;
     private boolean pvpAuto;
     private boolean shrinkStarted;
     private boolean shrinkDone;
     private boolean autoEnd;
 
+    /** Borde de cada mundo (centro x, centro z, tamano) tal y como estaba al empezar. */
+    private final Map<UUID, double[]> startBorders = new HashMap<>();
+
     public GameManager(UHCPlugin plugin) {
         this.plugin = plugin;
+        for (World w : Bukkit.getWorlds()) {
+            snapshotBorder(w);
+        }
+    }
+
+    private void snapshotBorder(World w) {
+        WorldBorder b = w.getWorldBorder();
+        startBorders.put(w.getUID(), new double[]{b.getCenter().getX(), b.getCenter().getZ(), b.getSize()});
+    }
+
+    /** Devuelve el borde del mundo a como estaba al inicio. false si no hay datos guardados. */
+    public boolean resetBorder(World w) {
+        double[] saved = startBorders.get(w.getUID());
+        if (saved == null) {
+            return false;
+        }
+        WorldBorder b = w.getWorldBorder();
+        b.setCenter(saved[0], saved[1]);
+        b.setSize(saved[2]);
+        if (state == State.RUNNING && w.equals(world)) {
+            // El borde vuelve a empezar su cuenta atras desde ahora.
+            shrinkStarted = false;
+            shrinkDone = false;
+            shrinkAt = elapsed + (long) (plugin.getConfig().getDouble("border.shrink-start-minutes", 45) * 60);
+        }
+        return true;
     }
 
     // ---------------------------------------------------------------- consultas
@@ -186,10 +235,12 @@ public final class GameManager {
         if (initialBorder > 0) {
             w.getWorldBorder().setSize(initialBorder);
         }
+        snapshotBorder(w);
 
         plugin.resetKills();
+        plugin.setRegenOverride(null);
         alive.clear();
-        disconnectedAt.clear();
+        away.clear();
         deathSpots.clear();
         for (Player p : Bukkit.getOnlinePlayers()) {
             // Los que estaban de espectador por haber muerto vuelven a jugar.
@@ -256,7 +307,7 @@ public final class GameManager {
         }
         state = State.IDLE;
         alive.clear();
-        disconnectedAt.clear();
+        away.clear();
         deathSpots.clear();
     }
 
@@ -296,7 +347,7 @@ public final class GameManager {
         if (!shrinkStarted && elapsed >= shrinkAt) {
             startShrink();
         }
-        if (shrinkStarted && !shrinkDone && elapsed >= shrinkAt + shrinkDuration) {
+        if (shrinkStarted && !shrinkDone && elapsed >= shrinkEndAt) {
             shrinkDone = true;
         }
         checkDisconnects();
@@ -305,6 +356,7 @@ public final class GameManager {
 
     private void startShrink() {
         shrinkStarted = true;
+        shrinkEndAt = elapsed + shrinkDuration;
         FileConfiguration cfg = plugin.getConfig();
         double finalSize = Math.max(1, cfg.getDouble("border.final-size", 100));
         world.getWorldBorder().setSize(finalSize, shrinkDuration);
@@ -312,6 +364,59 @@ public final class GameManager {
         plugin.broadcast(plugin.tr("game.border-broadcast", "size", String.valueOf(Math.round(finalSize)),
                 "time", fmt(shrinkDuration)));
         plugin.playSound("border-shrink");
+    }
+
+    // ---------------------------------------------------------------- borde
+
+    /** true mientras el borde se esta moviendo. */
+    public boolean isBorderMoving() {
+        return state == State.RUNNING && shrinkStarted && !shrinkDone;
+    }
+
+    /** true si el borde ya empezo a moverse en la partida actual (aunque haya terminado). */
+    public boolean hasBorderStarted() {
+        return state == State.RUNNING && shrinkStarted;
+    }
+
+    /**
+     * Minutos que tarda el borde en llegar al tamano final. Si ya se esta moviendo, se acelera
+     * (o frena) en ese momento y llegara al tamano final dentro de esos minutos.
+     * Devuelve true si se aplico sobre un borde en movimiento.
+     */
+    public boolean setBorderSpeed(double minutes) {
+        shrinkDuration = Math.max(1, (long) (minutes * 60));
+        plugin.getConfig().set("border.shrink-duration-minutes", minutes);
+        if (isBorderMoving() && world != null) {
+            double finalSize = Math.max(1, plugin.getConfig().getDouble("border.final-size", 100));
+            world.getWorldBorder().setSize(finalSize, shrinkDuration);
+            shrinkEndAt = elapsed + shrinkDuration;
+            plugin.broadcast(plugin.tr("game.border-speedup", "size", String.valueOf(Math.round(finalSize)),
+                    "minutes", String.valueOf(minutes)));
+            plugin.playSound("border-shrink");
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Cuando empieza a moverse el borde. En partida: dentro de esos minutos desde ahora
+     * (0 = ya). Fuera de partida: esos minutos despues de empezar. Devuelve true si se aplico
+     * sobre una partida en curso.
+     */
+    public boolean setBorderStart(double minutes) {
+        long seconds = (long) (minutes * 60);
+        if (state == State.RUNNING) {
+            shrinkAt = elapsed + seconds;
+            if (shrinkAt <= elapsed && !shrinkStarted) {
+                startShrink();
+            }
+            return true;
+        }
+        if (state == State.STARTING) {
+            shrinkAt = seconds;
+        }
+        plugin.getConfig().set("border.shrink-start-minutes", minutes);
+        return false;
     }
 
     // ---------------------------------------------------------------- muertes, desconexiones y ganador
@@ -322,7 +427,7 @@ public final class GameManager {
             return;
         }
         if (alive.remove(p.getUniqueId())) {
-            disconnectedAt.remove(p.getUniqueId());
+            away.remove(p.getUniqueId());
             Bukkit.getScheduler().runTask(plugin, this::checkWin);
         }
     }
@@ -341,22 +446,56 @@ public final class GameManager {
         Bukkit.getScheduler().runTask(plugin, () -> p.setGameMode(GameMode.SPECTATOR));
     }
 
-    public void onQuit(Player p) {
-        if (state == State.RUNNING && alive.contains(p.getUniqueId())) {
-            disconnectedAt.put(p.getUniqueId(), elapsed);
+    private List<ItemStack> snapshot(Player p) {
+        List<ItemStack> items = new ArrayList<>();
+        for (ItemStack it : p.getInventory().getContents()) {
+            if (it != null && !it.getType().isAir()) {
+                items.add(it.clone());
+            }
+        }
+        return items;
+    }
+
+    /** Un jugador se desconecta: si hay partida en curso empieza su cuenta atras para volver. */
+    public void onQuit(Player p, boolean combat, String opponent) {
+        UUID id = p.getUniqueId();
+        if (state != State.RUNNING || !alive.contains(id)) {
+            return;
+        }
+        FileConfiguration cfg = plugin.getConfig();
+        long limit = combat
+                ? Math.max(0, cfg.getLong("combat-log.reconnect-seconds", 60))
+                : Math.max(0, (long) (cfg.getDouble("game.reconnect-minutes", 5) * 60));
+        away.put(id, new Away(elapsed, limit, p.getLocation().clone(), snapshot(p)));
+        if (combat) {
+            plugin.broadcast(plugin.tr("game.away-combat", "player", p.getName(),
+                    "opponent", opponent != null ? opponent : "?", "time", fmt(limit)));
+        } else {
+            plugin.broadcast(plugin.tr("game.away", "player", p.getName(), "time", fmt(limit)));
         }
     }
 
     public void onJoin(Player p) {
+        UUID id = p.getUniqueId();
+        boolean wasEliminated = eliminatedAway.remove(id);
+        if (wasEliminated) {
+            // Su botin ya esta en un cofre: se vacia el inventario para no duplicarlo.
+            p.getInventory().clear();
+            p.getInventory().setArmorContents(new ItemStack[4]);
+            p.getInventory().setItemInOffHand(new ItemStack(Material.AIR));
+            p.setLevel(0);
+            p.setExp(0f);
+        }
         if (!isActive()) {
             return;
         }
-        UUID id = p.getUniqueId();
         if (alive.contains(id)) {
-            disconnectedAt.remove(id);
+            if (away.remove(id) != null) {
+                plugin.broadcast(plugin.tr("game.reconnected", "player", p.getName()));
+            }
             return;
         }
-        if (p.hasPermission("uhc.admin")) {
+        if (!wasEliminated && p.hasPermission("uhc.admin")) {
             return;
         }
         Bukkit.getScheduler().runTask(plugin, () -> {
@@ -366,15 +505,38 @@ public final class GameManager {
     }
 
     private void checkDisconnects() {
-        long limit = (long) (plugin.getConfig().getDouble("game.reconnect-minutes", 5) * 60);
-        for (Map.Entry<UUID, Long> en : new ArrayList<>(disconnectedAt.entrySet())) {
-            if (elapsed - en.getValue() >= limit) {
-                UUID id = en.getKey();
-                alive.remove(id);
-                disconnectedAt.remove(id);
-                String name = Bukkit.getOfflinePlayer(id).getName();
-                plugin.broadcast(plugin.tr("game.eliminated-disconnect",
-                        "player", name != null ? name : plugin.tr("game.unknown-player")));
+        for (Map.Entry<UUID, Away> en : new ArrayList<>(away.entrySet())) {
+            Away a = en.getValue();
+            long remaining = a.limit - (elapsed - a.since);
+            if (remaining <= 0) {
+                eliminateAway(en.getKey(), a);
+                continue;
+            }
+            boolean mark = remaining == 60 || remaining == 30 || remaining == 10;
+            if (mark && remaining < a.limit && a.announced.add(remaining)) {
+                String name = Bukkit.getOfflinePlayer(en.getKey()).getName();
+                plugin.broadcast(plugin.tr("game.away-countdown", "player", name != null ? name : "?",
+                        "time", fmt(remaining)));
+            }
+        }
+    }
+
+    /** Se acabo el tiempo para volver: queda eliminado y su botin se deja en un cofre. */
+    private void eliminateAway(UUID id, Away a) {
+        alive.remove(id);
+        away.remove(id);
+        eliminatedAway.add(id);
+        OfflinePlayer op = Bukkit.getOfflinePlayer(id);
+        String name = op.getName() != null ? op.getName() : plugin.tr("game.unknown-player");
+        plugin.broadcast(plugin.tr("game.eliminated-disconnect", "player", name));
+        plugin.addDeath(id);
+        if (a.loc != null && a.loc.getWorld() != null) {
+            org.bukkit.profile.PlayerProfile profile = op.getPlayerProfile();
+            ItemStack head = plugin.createHead(name, profile);
+            plugin.timeBomb().spawn(name, a.loc, a.loot, head, profile,
+                    plugin.getConfig().getBoolean("scenarios.timebomb", false));
+            if (plugin.getConfig().getBoolean("death-lightning", true)) {
+                a.loc.getWorld().strikeLightningEffect(a.loc);
             }
         }
     }

@@ -1,7 +1,5 @@
 package me.uhccore;
 
-import net.md_5.bungee.api.ChatMessageType;
-import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -39,6 +37,7 @@ public final class ScenarioListener implements Listener {
     private final UHCPlugin plugin;
     /** Momento (ms) a partir del cual cada jugador puede volver a comer una cabeza dorada. */
     private final Map<UUID, Long> goldenHeadReady = new HashMap<>();
+    private final Map<UUID, Long> lastCooldownMessage = new HashMap<>();
 
     public ScenarioListener(UHCPlugin plugin) {
         this.plugin = plugin;
@@ -88,10 +87,7 @@ public final class ScenarioListener implements Listener {
         if (!(e.getEntity() instanceof Player)) {
             return;
         }
-        if (!plugin.getConfig().getBoolean("game.disable-natural-regen", true)) {
-            return;
-        }
-        if (!plugin.game().isActive()) {
+        if (plugin.naturalRegenAllowed()) {
             return;
         }
         if (e.getRegainReason() == EntityRegainHealthEvent.RegainReason.SATIATED) {
@@ -117,9 +113,16 @@ public final class ScenarioListener implements Listener {
         return ms <= 0 ? 0 : (int) Math.ceil(ms / 1000.0);
     }
 
+    /** Avisa en el chat cuanto falta (como maximo una vez por segundo para no llenar el chat). */
     private void showCooldown(Player p, int seconds) {
-        String text = UHCPlugin.color(plugin.tr("golden-head.cooldown", "seconds", String.valueOf(seconds)));
-        p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(TextComponent.fromLegacyText(text)));
+        long now = System.currentTimeMillis();
+        Long last = lastCooldownMessage.get(p.getUniqueId());
+        if (last != null && now - last < 1000) {
+            return;
+        }
+        lastCooldownMessage.put(p.getUniqueId(), now);
+        p.sendMessage(UHCPlugin.color(plugin.tr("prefix")
+                + plugin.tr("golden-head.cooldown", "seconds", String.valueOf(seconds))));
     }
 
     /** Durante el cooldown ni siquiera empieza la animacion de comer (sin bloquear otras interacciones). */

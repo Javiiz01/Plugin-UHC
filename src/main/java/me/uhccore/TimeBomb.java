@@ -5,10 +5,13 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.BlockState;
 import org.bukkit.block.Chest;
+import org.bukkit.block.Skull;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.profile.PlayerProfile;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.ArrayList;
@@ -17,7 +20,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Escenario TimeBomb: el muerto deja un cofre doble con su botin que explota pasado un tiempo. */
+/**
+ * Lo que queda al morir un jugador: un cofre doble con su botin y su cabeza sobre una valla del
+ * Nether con un bloque de bedrock debajo. Con el escenario TimeBomb el cofre ademas explota.
+ */
 public final class TimeBomb {
 
     private static final Set<Material> REPLACEABLE = Set.of(
@@ -69,6 +75,35 @@ public final class TimeBomb {
         return false;
     }
 
+    /** Bedrock abajo, valla del Nether encima y la cabeza del jugador arriba del todo. */
+    private boolean placePike(Block origin, List<Block> chests, PlayerProfile profile) {
+        int[][] offsets = {{0, 2}, {0, -2}, {3, 0}, {-3, 0}, {2, 2}, {-2, -2}, {2, -2}, {-2, 2}};
+        int[] levels = {0, 1, -1, 2};
+        for (int[] o : offsets) {
+            for (int dy : levels) {
+                Block bedrock = origin.getRelative(o[0], dy, o[1]);
+                Block fence = bedrock.getRelative(BlockFace.UP);
+                Block top = fence.getRelative(BlockFace.UP);
+                if (chests.contains(bedrock) || chests.contains(fence) || chests.contains(top)) {
+                    continue;
+                }
+                if (!canPlace(bedrock) || !canPlace(fence) || !canPlace(top)) {
+                    continue;
+                }
+                bedrock.setType(Material.BEDROCK, false);
+                fence.setType(Material.NETHER_BRICK_FENCE, false);
+                top.setType(Material.PLAYER_HEAD, false);
+                BlockState state = top.getState();
+                if (state instanceof Skull skull) {
+                    skull.setOwnerProfile(profile);
+                    skull.update(true, false);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Cancela las cuentas atras y borra los hologramas (al apagar el plugin). */
     public void shutdown() {
         for (BukkitRunnable r : new ArrayList<>(running)) {
@@ -81,8 +116,16 @@ public final class TimeBomb {
         holograms.clear();
     }
 
-    public void spawn(Player victim, List<ItemStack> loot) {
-        Location loc = victim.getLocation();
+    public void spawn(Player victim, List<ItemStack> loot, ItemStack head, boolean explode) {
+        spawn(victim.getName(), victim.getLocation(), loot, head, victim.getPlayerProfile(), explode);
+    }
+
+    /**
+     * @param head item de la cabeza: solo va al cofre si no se pudo poner la cabeza sobre la valla
+     * @param profile perfil (skin) del jugador para la cabeza de la valla
+     */
+    public void spawn(String victimName, Location loc, List<ItemStack> loot, ItemStack head,
+                      PlayerProfile profile, boolean explode) {
         World w = loc.getWorld();
         if (w == null) {
             return;
@@ -124,6 +167,9 @@ public final class TimeBomb {
                 }
             }
             if (single == null) {
+                if (head != null) {
+                    remaining.add(head);
+                }
                 for (ItemStack it : remaining) {
                     w.dropItemNaturally(loc, it);
                 }
@@ -131,6 +177,13 @@ public final class TimeBomb {
             }
             place(single, org.bukkit.block.data.type.Chest.Type.SINGLE, false);
             chests.add(single);
+        }
+
+        // Cabeza sobre una valla con bedrock debajo; si no hay sitio, la cabeza va al cofre.
+        boolean pike = plugin.getConfig().getBoolean("death-pike", true) && profile != null
+                && placePike(chests.get(0), chests, profile);
+        if (!pike && head != null) {
+            remaining.add(head);
         }
 
         // Se llena cada mitad (27 + 27 huecos); lo que sobre cae al suelo.
@@ -144,6 +197,10 @@ public final class TimeBomb {
         }
         for (ItemStack it : remaining) {
             w.dropItemNaturally(loc, it);
+        }
+
+        if (!explode) {
+            return;
         }
 
         // Centro del cofre (o de los dos) para el holograma y la explosion.
@@ -162,7 +219,7 @@ public final class TimeBomb {
         float power = (float) plugin.getConfig().getDouble("timebomb.explosion-power", 4.0);
         boolean breakBlocks = plugin.getConfig().getBoolean("timebomb.break-blocks", true);
 
-        plugin.broadcast(plugin.tr("timebomb.warning", "player", victim.getName(),
+        plugin.broadcast(plugin.tr("timebomb.warning", "player", victimName,
                 "seconds", String.valueOf(seconds),
                 "x", String.valueOf(chests.get(0).getX()),
                 "y", String.valueOf(chests.get(0).getY()),

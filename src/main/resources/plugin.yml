@@ -1,21 +1,29 @@
 name: UHCCore
-version: 1.2.0
+version: 1.3.0
 main: me.uhccore.UHCPlugin
 api-version: '1.21'
-description: Plugin UHC con equipos, scoreboard, temporizadores, escenarios y mas.
+description: Plugin UHC con equipos, scoreboard, temporizadores, combat log, escenarios y mas.
 commands:
   uhc:
     description: Comandos de administracion del UHC
-    usage: /uhc <start|stop|pvp|tprandom|scenario|reset|reload>
+    usage: /uhc <start|stop|pvp|tprandom|scenario|border|regen|reset|reload|version>
     permission: uhc.admin
   team:
     description: Gestion de equipos
-    usage: /team <create|invite|accept|leave|list|chat>
+    usage: /team <create|invite|accept|leave|list|info|rename|kick|color|chat>
     aliases: [t]
   tc:
     description: Chat de equipo
     usage: /tc [mensaje]
     aliases: [teamchat]
+  tl:
+    description: Coordenadas de tus companeros de equipo
+    usage: /tl
+    aliases: [teamloc]
+  leaderboard:
+    description: Ranking de kills y KDR
+    usage: /leaderboard [kills|kdr]
+    aliases: [lb, top]
 permissions:
   uhc.admin:
     description: Permite usar /uhc
