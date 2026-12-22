@@ -1,6 +1,6 @@
-name: UHCCore
-version: 1.3.0
-main: me.uhccore.UHCPlugin
+name: NeoUHC
+version: ${project.version}
+main: me.neouhc.NeoUHC
 api-version: '1.21'
 description: Plugin UHC con equipos, scoreboard, temporizadores, combat log, escenarios y mas.
 commands:

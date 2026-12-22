@@ -1,4 +1,4 @@
-# UHCCore - English language file
+# NeoUHC - English language file
 # Colors use &  (&a green, &c red, &e yellow, &l bold ...). Use /uhc reload after editing.
 # {name} = values filled in by the plugin. %name% = scoreboard placeholders.
 prefix: "&6[UHC] &r"
@@ -83,10 +83,7 @@ team:
   color-names: ["Black", "Dark Blue", "Dark Green", "Dark Aqua", "Dark Red", "Purple", "Gold", "Gray", "Dark Gray", "Blue", "Green", "Aqua", "Red", "Pink", "Yellow", "White"]
   info-list-header: "&eTeams &7(click one to see its members):"
   info-hover-title: "&eMembers:"
-  tl-header: "&eYour teammates' coordinates:"
-  tl-entry: " &a{player} &7- &f{x}, {y}, {z} &7({world}, {distance} blocks)"
-  tl-offline: " &8{player} &7- offline"
-  tl-alone: "&7You have no teammates."
+  tl-share: "{color}[{team}] &f{player} &7is at &f{x}, {y}, {z} &7({world})"
   help:
     - "&eTeam commands:"
     - "&f/team create <name> &7- Create a team"
@@ -99,7 +96,7 @@ team:
     - "&f/team list &7- List all teams"
     - "&f/team info [team] &7- Teams (click one) or the members of a team"
     - "&f/t i &7- Quick info of your own team"
-    - "&f/tl &7- Coordinates of your teammates"
+    - "&f/tl &7- Share your coordinates with your team"
     - "&f/tc [message] &7- Team chat (no message: toggle)"
     - "&f/lb [kills|kdr] &7- Leaderboards"
 
@@ -111,7 +108,7 @@ uhc:
     - "&f/uhc pvp <on|off> &7- on enables PvP, off disables it"
     - "&f/uhc tprandom &7- Random teleport for everyone"
     - "&f/uhc scenario <cutclean|timebomb> [on|off] &7- Scenarios"
-    - "&f/uhc border <start|speed|size|center|reset> &7- Control the world border"
+    - "&f/uhc border <start|speed> <time> | size | center | reset &7- Control the world border (time: 30s, 2m)"
     - "&f/uhc regen <on|off> &7- Enable or disable natural regeneration"
     - "&f/uhc reset <kills|teams> &7- Reset kills or teams"
     - "&f/uhc reload &7- Reload the configuration and language"
@@ -128,7 +125,7 @@ uhc:
   reset-usage: "&cUsage: /uhc reset <kills|teams>"
   reset-kills: "&aKills reset."
   reset-teams: "&aTeams reset."
-  border-usage: "&cUsage: /uhc border start <minutes> | speed <minutes> | size <blocks> [seconds] | center <x> <z> | reset"
+  border-usage: "&cUsage: /uhc border start <time> | speed <time> | size <blocks> [seconds] | center <x> <z> | reset  (time: 30s, 2m, 1.5m... a number alone = minutes)"
   border-reset: "&aThe border was reset to its starting position and size."
   border-no-start: "&cThere is no saved starting border for this world."
   border-center-usage: "&cUsage: /uhc border center <x> <z> (you can use ~ for your position)"
@@ -138,18 +135,18 @@ uhc:
   border-size-moving: "&aThe border will change to &f{size} &ablocks in &f{seconds}s&a."
   border-invalid-coords: "&cInvalid coordinates (use numbers, or ~ to use your position)."
   border-invalid-size: "&cThe size must be between 1 and 59999968 blocks."
-  border-status: "&eBorder: it starts moving &f{start} min &eafter the game starts and takes &f{speed} min &eto reach &f{size} &eblocks. Use /uhc border <start|speed> <minutes>."
-  border-invalid: "&cEnter a valid number of minutes (for example 10 or 2.5)."
+  border-status: "&eBorder: it starts moving &f{start} &eafter the game starts and takes &f{speed} &eto reach &f{size} &eblocks. Use /uhc border <start|speed> <time>."
+  border-invalid: "&cInvalid time. Use for example 30s, 2m or 1.5m (a number alone means minutes)."
   border-already-moving: "&cThe border has already started moving. Use /uhc border speed <minutes> to change its speed."
-  border-start-running: "&aThe border will start moving in &f{minutes} min&a."
-  border-start-idle: "&aThe border will start moving &f{minutes} min &aafter the game starts."
-  border-speed-running: "&aThe border will reach its final size in &f{minutes} min &afrom now."
-  border-speed-idle: "&aThe border will take &f{minutes} min &ato reach its final size."
+  border-start-running: "&aThe border will start moving in &f{time}&a."
+  border-start-idle: "&aThe border will start moving &f{time} &aafter the game starts."
+  border-speed-running: "&aThe border will reach its final size in &f{time} &afrom now."
+  border-speed-idle: "&aThe border will take &f{time} &ato reach its final size."
   regen-status: "&eNatural regeneration is {state}&e. Use &f/uhc regen on &eor &f/uhc regen off&e."
   regen-usage: "&cUsage: /uhc regen <on|off>"
   regen-on: "&aNatural regeneration has been ENABLED."
   regen-off: "&cNatural regeneration has been DISABLED."
-  version: "&6UHCCore &7v{version} &8| &7Server {minecraft}"
+  version: "&6NeoUHC &7v{version} &8| &7Server {minecraft}"
 
 game:
   already-running: "&cA game is already in progress. Use /uhc stop to stop it."
@@ -163,12 +160,14 @@ game:
   border-title: "&c&lTHE BORDER IS SHRINKING!"
   border-subtitle: "&eMove towards the center"
   border-broadcast: "&cThe border starts shrinking to &f{size} &cblocks (in {time})."
-  border-speedup: "&cThe border is moving faster! It will reach {size} blocks in {minutes} min."
+  border-speedup: "&cThe border is moving faster! It will reach {size} blocks in {time}."
   eliminated-disconnect: "&e{player} was eliminated for not returning in time."
   unknown-player: "A player"
   away: "&e{player} disconnected during the game! They have &f{time} &eto come back."
-  away-combat: "&c{player} disconnected while in combat with &f{opponent}&c! They have &f{time} &cto come back."
+  away-combat: "&c{player} disconnected while in combat with &f{opponent}&c! They have &f{time} &cto come back or they will die!"
   away-countdown: "&e{player} has &f{time} &eleft to reconnect."
+  away-countdown-combat: "&c{player} has &f{time} &cleft to come back or they will die!"
+  away-died: "&c{player} did not come back in time and died."
   reconnected: "&a{player} reconnected."
   no-winners-chat: "&eThe game ended with no winners."
   no-winners-title: "&e&lGAME OVER"
@@ -203,12 +202,12 @@ leaderboard:
   entry: "&e{pos}. &f{player} &7- &a{kills} kills &8| &c{deaths} deaths &8| &eKDR {kdr}"
 
 tab:
-  format: "&f{player} &c{hearts}❤ &7{ping}ms"
+  format: "{prefix}&f{player} &f{hearts}&c❤"
 
 join:
   message:
     - "&8&m                                   "
-    - "&6&lUHCCore &7v{version}"
+    - "&6&lNeoUHC &7v{version}"
     - "&7Use &f/team &7to manage your team, &f/tl &7for your teammates' coordinates and &f/lb &7for the leaderboards."
     - "&8&m                                   "
 

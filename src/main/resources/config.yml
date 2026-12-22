@@ -1,8 +1,8 @@
 # ============================================================
-#  UHCCore - configuration
+#  NeoUHC - configuration
 #  Use /uhc reload after editing (no restart needed).
 #  Exception: the golden head recipe is registered when the server starts.
-#  Texts, scoreboard lines and colors live in the language files: plugins/UHCCore/lang/
+#  Texts, scoreboard lines and colors live in the language files: plugins/NeoUHC/lang/
 # ============================================================
 
 # Language file to use: en (English) or es (Español).
@@ -100,10 +100,12 @@ nametag:
 game:
   # Countdown seconds (players are already spread out and frozen)
   start-countdown: 10
-  # Minutes from the start until PvP is enabled
+  # Time from the start until PvP is enabled (minutes + seconds are added together)
   pvp-enable-minutes: 20
-  # Minutes a disconnected player has to come back before being eliminated
+  pvp-enable-seconds: 0
+  # Time a disconnected player has to come back before being eliminated
   reconnect-minutes: 5
+  reconnect-seconds: 0
   # Disable natural regeneration during the game (only golden apples and potions heal)
   disable-natural-regen: true
   # When a player dies they become a spectator (works in any moment, not only during a game).
@@ -116,10 +118,12 @@ game:
 
 # ---------------- Border ----------------
 border:
-  # Minutes from the start until the border starts shrinking
+  # Time from the start until the border starts shrinking (minutes + seconds are added together)
   shrink-start-minutes: 45
-  # Minutes it takes to reach the final size
+  shrink-start-seconds: 0
+  # Time it takes to reach the final size (minutes + seconds are added together)
   shrink-duration-minutes: 30
+  shrink-duration-seconds: 0
   # Final border size (diameter, in blocks)
   final-size: 100
 
@@ -137,7 +141,8 @@ sounds:
 # (a change made by command lasts until the next /uhc reload or restart)
 scenarios:
   cutclean: true
-  timebomb: false
+  # TimeBomb: the death chest explodes after a countdown (always on by default; set false to disable)
+  timebomb: true
 
 cutclean:
   # Ores already smelted (iron, gold, copper and ancient debris)

@@ -4,9 +4,9 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>me.uhccore</groupId>
-    <artifactId>UHCCore</artifactId>
-    <version>1.0.0</version>
+    <groupId>me.neouhc</groupId>
+    <artifactId>NeoUHC</artifactId>
+    <version>1.4.0</version>
     <packaging>jar</packaging>
 
     <properties>
@@ -31,7 +31,24 @@
     </dependencies>
 
     <build>
-        <finalName>UHCCore-${project.version}</finalName>
+        <finalName>NeoUHC-${project.version}</finalName>
+        <resources>
+            <!-- plugin.yml toma la version de este pom (una sola fuente de verdad) -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>plugin.yml</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>plugin.yml</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
