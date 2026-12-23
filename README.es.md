@@ -30,7 +30,7 @@ Todo es configurable y está traducido (English / Español).
 
 ## Instalación
 
-1. Pon `NeoUHC-<versión>.jar` en la carpeta `plugins/` (quita cualquier jar antiguo de `UHCCore`).
+1. Pon `NeoUHC-<versión>.jar` en la carpeta `plugins/`.
 2. Arranca el servidor. Se crea `plugins/NeoUHC/` con `config.yml` y `lang/en.yml`, `lang/es.yml`.
 3. Elige el idioma con `language: en` o `es` en `config.yml` y usa `/uhc reload`.
 
