@@ -137,7 +137,7 @@ Everything is in `plugins/NeoUHC/config.yml` (commented). The most useful option
 
 Scoreboard placeholders: `%player% %kills% %team% %team_members% %pvp% %pvp_timer% %time% %border_timer% %alive% %alive_teams%
 %border_radius% %border_min_x% %border_max_x% %border_min_z% %border_max_z% %border_center_x% %border_center_z% %border_distance% %online%`
-and color tokens `%c_label% %c_value% %c_team% %c_active% ...` (see the comments in the files).
+and color tokens `%c_label% %c_value% %c_team% %c_on% %c_off% %c_muted% ...` (see the comments in the files).
 
 ### Add a language
 Copy `lang/en.yml` to `lang/<code>.yml`, translate it, set `language: <code>` and run `/uhc reload`.
