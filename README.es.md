@@ -6,7 +6,7 @@ combat log, escenarios, espectador, rastreador y guardado de partidas.
 ## Instalación
 
 1. Apaga el servidor.
-2. En `plugins/`, borra el `.jar` anterior (y cualquier `UHCCore*.jar` o carpeta `plugins/UHCCore` que quede).
+2. En `plugins/`.
 3. Copia `NeoUHC-1.5.0.jar` y enciende el servidor.
 
 Si ya tenías NeoUHC, tu `config.yml` se conserva: las opciones nuevas funcionan con sus valores por
