@@ -38,7 +38,7 @@ team:
   leader-already: "&cYou are already the team leader."
   leader-changed: "&e{old} gave the team leadership to &f{player}&e."
   locked: "&cA game is in progress: teams are locked."
-  commands:
+  command-list:
     - "&eTeam commands:"
     - "&f/team create <name> &7- Create a team (3 to 16 characters)"
     - "&f/team invite <player> &7- Invite a player (leader)"
@@ -53,7 +53,7 @@ team:
     - "&f/team info [team] &7- Members of a team"
     - "&f/tl &7- Share your coordinates with your team"
     - "&f/tc [message] &7- Team chat"
-    - "&f/lb &7- Kills leaderboard"
+    - "&f/leaderboard kills &7- Kills leaderboard"
     - "&f/spec &7- Spectator menu"
   name-taken: "&cA team with that name already exists."
   not-in-team: "&cYou are not in a team."
@@ -213,7 +213,7 @@ chat:
 
 leaderboard:
   kills-usage: "&cUsage: /leaderboard kills"
-  kills-entry: "&e{pos}. &f{player} &7- &a{kills} kills &8| &eKDR {kdr}"
+  kills-entry: "&e{pos}. &f{player} &7- &a{kills} kills"
   kills-title: "&6&m   &r &e&lTop Kills &6&m   "
   empty: "&7No data yet."
 
@@ -221,10 +221,10 @@ tab:
   format: "{prefix}&f{player} &f{hearts}&c❤"
 
 join:
-  message:
+  welcome:
     - "&8&m                                   "
     - "&6&lNeoUHC &7v{version}"
-    - "&7Use &f/team &7to manage your team, &f/tl &7for your teammates' coordinates and &f/lb &7for the leaderboards."
+    - "&7Use &f/team &7to manage your team, &f/tl &7for your teammates' coordinates and &f/leaderboard kills &7for the leaderboards."
     - "&8&m                                   "
 
 scoreboard:
@@ -309,7 +309,19 @@ tracker:
   lore: "&7Right click: closest enemy"
   cooldown: "&cThe tracker will be ready in {seconds}s."
   nobody: "&7There are no enemies in this dimension."
-  found: "&eClosest: &f{player} &eat &f{x}, {y}, {z} &7({distance} blocks)"
+  report:
+    - "&8&m          &r &b&lTRACKER &8&m          "
+    - " &7Target: &f&l{player} {team}"
+    - " &7Coordinates: &fX &e{x} &fY &e{y} &fZ &e{z}"
+    - " &7Distance: &a{distance} blocks"
+    - " &7Direction: &b&l{arrow} &b{direction}"
+    - " &7Height: &f{height}"
+    - "&8&m                                      "
+  actionbar: "&b&l{arrow} &f{player} &8| &a{distance} blocks"
+  directions: ["South", "Southwest", "West", "Northwest", "North", "Northeast", "East", "Southeast"]
+  above: "{blocks} blocks above you"
+  below: "{blocks} blocks below you"
+  level: "at your level"
 
 anti-camp:
   warning: "&cMove: your position will be revealed in {time}."

@@ -41,7 +41,7 @@ public final class GameListener implements Listener {
       }
 
       if (this.plugin.getConfig().getBoolean("join-message", true)) {
-         for (String line : this.plugin.lang().list("join.message", "version", this.plugin.version())) {
+         for (String line : this.plugin.lang().list("join.welcome", "version", this.plugin.version())) {
             joined.sendMessage(NeoUHC.color(line));
          }
       }

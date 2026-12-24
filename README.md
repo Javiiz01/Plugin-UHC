@@ -58,7 +58,7 @@ enciende o apaga sin reiniciar el servidor.
 | `/team leader <jugador>` | Pasa el liderazgo (solo líder) |
 | `/team kick`, `rename`, `color`, `list`, `info` | Gestión del equipo |
 | `/tc`, `/tl` | Chat de equipo y coordenadas |
-| `/leaderboard kills` (`/leaderboards`, `/lb`, `/top`) | Top de kills con KDR |
+| `/leaderboard kills` | Top de kills |
 | `/spectate` (`/spec`) | Menú para espectadores: ir a los vivos y ver sus equipos |
 
 Con la partida en curso no se puede salir, disolver ni expulsar de un equipo.
@@ -67,8 +67,9 @@ Con la partida en curso no se puede salir, disolver ni expulsar de un equipo.
 
 - **Protección inicial:** 30 s sin daño tras la cuenta atrás (`game.protection-seconds`).
 - **Combat log:** al matar a alguien conservas tu tiempo en combate.
-- **Rastreador:** cabeza de jugador + brújula en la mesa de crafteo. Clic derecho muestra las
-  coordenadas del enemigo más cercano en tu dimensión (espera de 30 s).
+- **Rastreador:** cabeza de jugador + brújula en la mesa de crafteo. Clic derecho muestra al
+  enemigo más cercano en tu dimensión: coordenadas, distancia, altura y una flecha que indica hacia
+  dónde ir según hacia dónde miras (espera de 30 s).
 - **Anti-camping:** si un equipo no sale de un radio de 30 bloques durante 5 minutos (con PvP activo),
   se anuncia su ubicación. Avisa 1 minuto antes.
 - **Victoria:** solo los integrantes del equipo ganador que sigan vivos reciben fuegos artificiales
@@ -108,8 +109,10 @@ conserva los comentarios originales.
 - Equipos bloqueados durante la partida.
 - Nombres de equipo de al menos 3 caracteres.
 - El TP aleatorio separa a los equipos entre sí (`tp-min-team-distance`).
-- `/leaderboard kills` muestra kills y KDR; se eliminó `/leaderboard kdr`.
+- `/leaderboard kills` muestra solo las kills; se eliminaron el KDR y `/leaderboard kdr`.
 - Scoreboard personalizable desde `config.yml`.
+- Nuevo mensaje del rastreador, con dirección, flecha, distancia y altura.
+- El ranking se abre solo con `/leaderboard` (sin `/leaderboards`, `/lb` ni `/top`).
 
 **Correcciones**
 - `/uhc party reset` limpia la scoreboard que quedaba pegada al terminar.

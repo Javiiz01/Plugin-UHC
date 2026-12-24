@@ -4,6 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.md_5.bungee.api.ChatMessageType;
+import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -103,9 +105,46 @@ public final class Tracker implements Listener {
       }
 
       this.ready.put(p.getUniqueId(), now + Math.max(0L, this.plugin.getConfig().getLong("tracker.cooldown-seconds", 30L)) * 1000L);
-      Location l = nearest.getLocation();
-      this.plugin.msg(p, "tracker.found", "player", nearest.getName(), "x", String.valueOf(l.getBlockX()), "y", String.valueOf(l.getBlockY()),
-            "z", String.valueOf(l.getBlockZ()), "distance", String.valueOf(Math.round(Math.sqrt(best))));
-      p.setCompassTarget(l);
+      this.report(p, nearest, Math.sqrt(best));
+   }
+
+   private void report(Player p, Player target, double distance) {
+      Location from = p.getLocation();
+      Location to = target.getLocation();
+      double dx = to.getX() - from.getX();
+      double dz = to.getZ() - from.getZ();
+      String arrow = arrow(from.getYaw(), dx, dz);
+      List<String> names = this.plugin.lang().list("tracker.directions");
+      int heading = heading(dx, dz);
+      String direction = heading < names.size() ? names.get(heading) : "";
+      double dy = to.getY() - from.getY();
+      String height = this.plugin.tr(dy > 3.0 ? "tracker.above" : dy < -3.0 ? "tracker.below" : "tracker.level",
+            "blocks", String.valueOf(Math.round(Math.abs(dy))));
+      TeamManager.UHCTeam team = this.plugin.teams().getTeam(target.getUniqueId());
+      String teamTag = team == null ? "" : this.plugin.teams().colorOf(team) + "[" + team.name() + "]";
+      String[] values = {"player", target.getName(), "team", teamTag, "x", String.valueOf(to.getBlockX()), "y", String.valueOf(to.getBlockY()),
+            "z", String.valueOf(to.getBlockZ()), "distance", String.valueOf(Math.round(distance)), "arrow", arrow,
+            "direction", direction, "height", height};
+
+      for (String line : this.plugin.lang().list("tracker.report", values)) {
+         p.sendMessage(NeoUHC.color(line));
+      }
+
+      p.spigot().sendMessage(ChatMessageType.ACTION_BAR,
+            new TextComponent(TextComponent.fromLegacyText(NeoUHC.color(this.plugin.tr("tracker.actionbar", values)))));
+      p.playSound(from, "block.note_block.pling", 1.0F, 1.6F);
+      p.setCompassTarget(to);
+   }
+
+   /** Compass heading of the target: 0 = south, then clockwise in steps of 45 degrees. */
+   static int heading(double dx, double dz) {
+      return Math.floorMod((int)Math.round(Math.toDegrees(Math.atan2(-dx, dz)) / 45.0), 8);
+   }
+
+   /** Arrow relative to where the player is looking. */
+   static String arrow(float yaw, double dx, double dz) {
+      String[] arrows = {"\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196"};
+      double turn = Math.toDegrees(Math.atan2(-dx, dz)) - yaw;
+      return arrows[Math.floorMod((int)Math.round(turn / 45.0), 8)];
    }
 }

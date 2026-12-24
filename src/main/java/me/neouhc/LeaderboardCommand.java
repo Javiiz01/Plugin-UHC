@@ -20,15 +20,14 @@ public final class LeaderboardCommand implements TabExecutor {
    }
 
    private List<LeaderboardCommand.Row> rows() {
+      // Players who only died appear with 0 kills
       Set<UUID> ids = new HashSet<>(this.plugin.killsMap().keySet());
       ids.addAll(this.plugin.deathsMap().keySet());
       List<LeaderboardCommand.Row> rows = new ArrayList<>();
 
       for (UUID id : ids) {
          String name = Bukkit.getOfflinePlayer(id).getName();
-         int kills = this.plugin.getKills(id);
-         int deaths = this.plugin.getDeaths(id);
-         rows.add(new LeaderboardCommand.Row(name != null ? name : "???", kills, deaths, (double)kills / Math.max(1, deaths)));
+         rows.add(new LeaderboardCommand.Row(name != null ? name : "???", this.plugin.getKills(id)));
       }
 
       return rows;
@@ -42,7 +41,7 @@ public final class LeaderboardCommand implements TabExecutor {
          return true;
       }
 
-      rows.sort((a, b) -> b.kills() != a.kills() ? Integer.compare(b.kills(), a.kills()) : Double.compare(b.kdr(), a.kdr()));
+      rows.sort((a, b) -> b.kills() != a.kills() ? Integer.compare(b.kills(), a.kills()) : a.name().compareToIgnoreCase(b.name()));
       sender.sendMessage(NeoUHC.color(this.plugin.tr("leaderboard.kills-title")));
       if (rows.isEmpty()) {
          sender.sendMessage(NeoUHC.color(this.plugin.tr("leaderboard.empty")));
@@ -66,9 +65,7 @@ public final class LeaderboardCommand implements TabExecutor {
                      "player",
                      r.name(),
                      "kills",
-                     String.valueOf(r.kills()),
-                     "kdr",
-                     String.format(Locale.US, "%.2f", new Object[]{r.kdr()})
+                     String.valueOf(r.kills())
                   )
             )
          );
@@ -94,6 +91,6 @@ public final class LeaderboardCommand implements TabExecutor {
       }
    }
 
-   private record Row(String name, int kills, int deaths, double kdr) {
+   private record Row(String name, int kills) {
    }
 }

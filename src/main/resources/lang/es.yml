@@ -38,7 +38,7 @@ team:
   leader-already: "&cYa eres el líder del equipo."
   leader-changed: "&e{old} le pasó el liderazgo del equipo a &f{player}&e."
   locked: "&cLa partida está en curso: los equipos están bloqueados."
-  commands:
+  command-list:
     - "&eComandos de equipo:"
     - "&f/team create <nombre> &7- Crea un equipo (3 a 16 caracteres)"
     - "&f/team invite <jugador> &7- Invita a un jugador (líder)"
@@ -53,7 +53,7 @@ team:
     - "&f/team info [equipo] &7- Miembros de un equipo"
     - "&f/tl &7- Comparte tus coordenadas con tu equipo"
     - "&f/tc [mensaje] &7- Chat de equipo"
-    - "&f/lb &7- Clasificación de kills"
+    - "&f/leaderboard kills &7- Clasificación de kills"
     - "&f/spec &7- Menú de espectador"
   name-taken: "&cYa existe un equipo con ese nombre."
   not-in-team: "&cNo estás en ningún equipo."
@@ -213,7 +213,7 @@ chat:
 
 leaderboard:
   kills-usage: "&cUso: /leaderboard kills"
-  kills-entry: "&e{pos}. &f{player} &7- &a{kills} kills &8| &eKDR {kdr}"
+  kills-entry: "&e{pos}. &f{player} &7- &a{kills} kills"
   kills-title: "&6&m   &r &e&lTop Kills &6&m   "
   empty: "&7Todavía no hay datos."
 
@@ -221,10 +221,10 @@ tab:
   format: "{prefix}&f{player} &f{hearts}&c❤"
 
 join:
-  message:
+  welcome:
     - "&8&m                                   "
     - "&6&lNeoUHC &7v{version}"
-    - "&7Usa &f/team &7para gestionar tu equipo, &f/tl &7para las coordenadas de tus compañeros y &f/lb &7para las clasificaciones."
+    - "&7Usa &f/team &7para gestionar tu equipo, &f/tl &7para las coordenadas de tus compañeros y &f/leaderboard kills &7para las clasificaciones."
     - "&8&m                                   "
 
 scoreboard:
@@ -309,7 +309,19 @@ tracker:
   lore: "&7Clic derecho: enemigo más cercano"
   cooldown: "&cEl rastreador estará listo en {seconds}s."
   nobody: "&7No hay ningún enemigo en esta dimensión."
-  found: "&eMás cercano: &f{player} &een &f{x}, {y}, {z} &7({distance} bloques)"
+  report:
+    - "&8&m          &r &b&lRASTREADOR &8&m          "
+    - " &7Objetivo: &f&l{player} {team}"
+    - " &7Coordenadas: &fX &e{x} &fY &e{y} &fZ &e{z}"
+    - " &7Distancia: &a{distance} bloques"
+    - " &7Dirección: &b&l{arrow} &b{direction}"
+    - " &7Altura: &f{height}"
+    - "&8&m                                      "
+  actionbar: "&b&l{arrow} &f{player} &8| &a{distance} bloques"
+  directions: ["Sur", "Suroeste", "Oeste", "Noroeste", "Norte", "Noreste", "Este", "Sureste"]
+  above: "{blocks} bloques arriba de ti"
+  below: "{blocks} bloques abajo de ti"
+  level: "a tu mismo nivel"
 
 anti-camp:
   warning: "&cMuévanse: en {time} se revelará su ubicación."

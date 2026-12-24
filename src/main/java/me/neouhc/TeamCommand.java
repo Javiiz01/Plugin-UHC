@@ -330,7 +330,7 @@ public final class TeamCommand implements TabExecutor {
    }
 
    private void help(Player p) {
-      for (String line : this.plugin.lang().list("team.commands")) {
+      for (String line : this.plugin.lang().list("team.command-list")) {
          p.sendMessage(NeoUHC.color(line));
       }
    }

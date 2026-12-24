@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -195,7 +194,6 @@ public final class UHCScoreboard {
       vars.put("%alive_teams%", String.valueOf(this.plugin.game().aliveTeamCount()));
       int deaths = this.plugin.getDeaths(p.getUniqueId());
       vars.put("%deaths%", String.valueOf(deaths));
-      vars.put("%kdr%", String.format(Locale.US, "%.2f", (double)this.plugin.getKills(p.getUniqueId()) / Math.max(1, deaths)));
       vars.put("%team_size%", String.valueOf(team == null ? 0 : team.members().size()));
       vars.put("%health%", String.valueOf((int)Math.ceil(p.getHealth())));
       vars.put("%ping%", String.valueOf(p.getPing()));

@@ -97,7 +97,7 @@ scoreboard:
     muted: "&7"          # secondary text
   # Your own lines (maximum 15, "" = blank line). [] = use the language file.
   # Placeholders:
-  #   %player% %kills% %deaths% %kdr% %health% %ping% %x% %y% %z% %online%
+  #   %player% %kills% %deaths% %health% %ping% %x% %y% %z% %online%
   #   %team% %team_size% %team_members% (must be alone on its line)
   #   %pvp% %pvp_timer% %time% %border_timer% %alive% %alive_teams%
   #   %border_radius% %border_distance% %border_center_x% %border_center_z%
@@ -105,7 +105,7 @@ scoreboard:
   # Example (delete "lines: []" and remove the # to use it):
   #   lines:
   #     - "&8&m                      "
-  #     - "&eKills: &f%kills% &7KDR &f%kdr%"
+  #     - "&eKills: &f%kills%"
   #     - "&eTeam: &b%team%"
   #     - "%team_members%"
   #     - "&eTime: &f%time%"

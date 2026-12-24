@@ -21,9 +21,8 @@ commands:
     usage: /tl
     aliases: [teamloc]
   leaderboard:
-    description: Ranking de kills (con KDR)
-    usage: /leaderboard [kills]
-    aliases: [leaderboards, lb, top]
+    description: Ranking de kills
+    usage: /leaderboard kills
   spectate:
     description: Menu de espectador para ir a los jugadores vivos
     usage: /spectate
