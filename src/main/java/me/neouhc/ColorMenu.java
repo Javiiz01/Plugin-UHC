@@ -1,5 +1,6 @@
 package me.neouhc;
 
+import java.util.List;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -12,97 +13,98 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
-import java.util.List;
-
-/** Menu de inventario para elegir el color del nombre del equipo (/team color). */
 public final class ColorMenu implements Listener {
+   private static final String CODES = "0123456789abcdef";
+   private static final Material[] ICONS = new Material[]{
+      Material.BLACK_CONCRETE,
+      Material.BLUE_CONCRETE,
+      Material.GREEN_CONCRETE,
+      Material.CYAN_CONCRETE,
+      Material.NETHER_WART_BLOCK,
+      Material.PURPLE_CONCRETE,
+      Material.ORANGE_CONCRETE,
+      Material.LIGHT_GRAY_CONCRETE,
+      Material.GRAY_CONCRETE,
+      Material.LIGHT_BLUE_CONCRETE,
+      Material.LIME_CONCRETE,
+      Material.DIAMOND_BLOCK,
+      Material.RED_CONCRETE,
+      Material.PINK_CONCRETE,
+      Material.YELLOW_CONCRETE,
+      Material.WHITE_CONCRETE
+   };
+   private static final int FIRST_SLOT = 9;
+   private final NeoUHC plugin;
 
-    private static final String CODES = "0123456789abcdef";
-    private static final Material[] ICONS = {
-            Material.BLACK_CONCRETE, Material.BLUE_CONCRETE, Material.GREEN_CONCRETE, Material.CYAN_CONCRETE,
-            Material.NETHER_WART_BLOCK, Material.PURPLE_CONCRETE, Material.ORANGE_CONCRETE,
-            Material.LIGHT_GRAY_CONCRETE, Material.GRAY_CONCRETE, Material.LIGHT_BLUE_CONCRETE,
-            Material.LIME_CONCRETE, Material.DIAMOND_BLOCK, Material.RED_CONCRETE, Material.PINK_CONCRETE,
-            Material.YELLOW_CONCRETE, Material.WHITE_CONCRETE};
-    private static final int FIRST_SLOT = 9;
+   public ColorMenu(NeoUHC plugin) {
+      this.plugin = plugin;
+   }
 
-    private static final class Holder implements InventoryHolder {
-        private Inventory inventory;
+   public static void open(NeoUHC plugin, Player p) {
+      TeamManager.UHCTeam team = plugin.teams().getTeam(p.getUniqueId());
+      if (team == null) {
+         plugin.msg(p, "team.not-in-team");
+      } else if (!team.leader().equals(p.getUniqueId())) {
+         plugin.msg(p, "team.leader-only");
+      } else {
+         ColorMenu.Holder holder = new ColorMenu.Holder();
+         Inventory inv = Bukkit.createInventory(holder, 36, NeoUHC.color(plugin.tr("team.color-menu-title")));
+         holder.inventory = inv;
+         List<String> names = plugin.lang().list("team.color-names");
 
-        @Override
-        public Inventory getInventory() {
-            return inventory;
-        }
-    }
-
-    private final NeoUHC plugin;
-
-    public ColorMenu(NeoUHC plugin) {
-        this.plugin = plugin;
-    }
-
-    /** Abre el menu al jugador (solo el lider del equipo puede elegir). */
-    public static void open(NeoUHC plugin, Player p) {
-        TeamManager.UHCTeam team = plugin.teams().getTeam(p.getUniqueId());
-        if (team == null) {
-            plugin.msg(p, "team.not-in-team");
-            return;
-        }
-        if (!team.leader().equals(p.getUniqueId())) {
-            plugin.msg(p, "team.leader-only");
-            return;
-        }
-        Holder holder = new Holder();
-        Inventory inv = Bukkit.createInventory(holder, 36, NeoUHC.color(plugin.tr("team.color-menu-title")));
-        holder.inventory = inv;
-        List<String> names = plugin.lang().list("team.color-names");
-        for (int i = 0; i < CODES.length(); i++) {
-            char code = CODES.charAt(i);
-            String colorName = i < names.size() ? names.get(i) : String.valueOf(code);
+         for (int i = 0; i < "0123456789abcdef".length(); i++) {
+            char code = "0123456789abcdef".charAt(i);
+            String colorName = i < names.size() ? (String)names.get(i) : String.valueOf(code);
             ItemStack item = new ItemStack(ICONS[i]);
             ItemMeta meta = item.getItemMeta();
             meta.setDisplayName(NeoUHC.color("&" + code + "&l" + colorName));
-            meta.setLore(List.of(
-                    NeoUHC.color("&" + code + "[" + team.name() + "]"),
-                    NeoUHC.color(plugin.tr("team.color-menu-click"))));
+            meta.setLore(List.of(NeoUHC.color("&" + code + "[" + team.name() + "]"), NeoUHC.color(plugin.tr("team.color-menu-click"))));
             if (team.color() == code) {
-                meta.setEnchantmentGlintOverride(true);
+               meta.setEnchantmentGlintOverride(true);
             }
+
             item.setItemMeta(meta);
-            inv.setItem(FIRST_SLOT + i, item);
-        }
-        p.openInventory(inv);
-    }
+            inv.setItem(9 + i, item);
+         }
 
-    @EventHandler
-    public void onClick(InventoryClickEvent e) {
-        if (!(e.getInventory().getHolder() instanceof Holder)) {
-            return;
-        }
-        e.setCancelled(true);
-        if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() != e.getInventory()) {
-            return;
-        }
-        int index = e.getSlot() - FIRST_SLOT;
-        if (index < 0 || index >= CODES.length()) {
-            return;
-        }
-        char code = CODES.charAt(index);
-        String error = plugin.teams().setColor(p, code);
-        p.closeInventory();
-        if (error != null) {
-            plugin.send(p, error);
-            return;
-        }
-        TeamManager.UHCTeam team = plugin.teams().getTeam(p.getUniqueId());
-        plugin.teams().broadcast(team, plugin.tr("team.color-set", "color", "&" + code, "team", team.name()));
-        plugin.scoreboard().updateAll();
-    }
+         p.openInventory(inv);
+      }
+   }
 
-    @EventHandler
-    public void onDrag(InventoryDragEvent e) {
-        if (e.getInventory().getHolder() instanceof Holder) {
-            e.setCancelled(true);
-        }
-    }
+   @EventHandler
+   public void onClick(InventoryClickEvent e) {
+      if (e.getInventory().getHolder() instanceof ColorMenu.Holder) {
+         e.setCancelled(true);
+         if (e.getWhoClicked() instanceof Player p && e.getClickedInventory() == e.getInventory()) {
+            int index = e.getSlot() - 9;
+            if (index >= 0 && index < "0123456789abcdef".length()) {
+               char code = "0123456789abcdef".charAt(index);
+               String error = this.plugin.teams().setColor(p, code);
+               p.closeInventory();
+               if (error != null) {
+                  this.plugin.send(p, error);
+               } else {
+                  TeamManager.UHCTeam team = this.plugin.teams().getTeam(p.getUniqueId());
+                  this.plugin.teams().broadcast(team, this.plugin.tr("team.color-set", "color", "&" + code, "team", team.name()));
+                  this.plugin.scoreboard().updateAll();
+               }
+            }
+         }
+      }
+   }
+
+   @EventHandler
+   public void onDrag(InventoryDragEvent e) {
+      if (e.getInventory().getHolder() instanceof ColorMenu.Holder) {
+         e.setCancelled(true);
+      }
+   }
+
+   private static final class Holder implements InventoryHolder {
+      private Inventory inventory;
+
+      public Inventory getInventory() {
+         return this.inventory;
+      }
+   }
 }

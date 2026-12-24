@@ -1,16 +1,16 @@
 name: NeoUHC
-version: ${project.version}
+version: 1.5.0
 main: me.neouhc.NeoUHC
 api-version: '1.21'
 description: Plugin UHC con equipos, scoreboard, temporizadores, combat log, escenarios y mas.
 commands:
   uhc:
     description: Comandos de administracion del UHC
-    usage: /uhc <start|stop|pvp|tprandom|scenario|border|regen|reset|reload|version>
+    usage: /uhc <party|pvp|teams|check|resume|tprandom|scenario|border|regen|reset|reload|version>
     permission: uhc.admin
   team:
     description: Gestion de equipos
-    usage: /team <create|invite|accept|leave|list|info|rename|kick|color|chat>
+    usage: /team <create|invite|accept|leave|disband|leader|list|info|rename|kick|color|chat>
     aliases: [t]
   tc:
     description: Chat de equipo
@@ -21,9 +21,13 @@ commands:
     usage: /tl
     aliases: [teamloc]
   leaderboard:
-    description: Ranking de kills y KDR
-    usage: /leaderboard [kills|kdr]
-    aliases: [lb, top]
+    description: Ranking de kills (con KDR)
+    usage: /leaderboard [kills]
+    aliases: [leaderboards, lb, top]
+  spectate:
+    description: Menu de espectador para ir a los jugadores vivos
+    usage: /spectate
+    aliases: [spec]
 permissions:
   uhc.admin:
     description: Permite usar /uhc

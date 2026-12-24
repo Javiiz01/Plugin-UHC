@@ -21,6 +21,10 @@ max-team-size: 2
 # Distance (in blocks) kept free from the border in the random teleport
 tp-border-margin: 10
 
+# Minimum distance (in blocks) between different teams in the random teleport.
+# If the border is too small for it, the plugin spreads them as far as it can.
+tp-min-team-distance: 100
+
 # Show the corpse coordinates in the death message
 death-coordinates: true
 
@@ -38,6 +42,10 @@ join-message: true
 team:
   # Seconds a team must wait between renames (/team rename)
   rename-cooldown-seconds: 30
+
+teams:
+  # true = on /uhc party start, players without a team are put in random teams
+  auto-on-start: false
 
 # ---------------- Tab list ----------------
 # Tab list format: [team] Nick 10 hearts, ping (the text is in the language file, key tab.format)
@@ -70,6 +78,11 @@ combat-log:
 
 # ---------------- Scoreboard ----------------
 scoreboard:
+  # false = hide the sidebar
+  enabled: true
+  # Refresh interval in ticks (20 ticks = 1 second)
+  update-ticks: 10
+  # The title also accepts the placeholders and %c_...% colors
   title: "&6&l» UHC «"
   # Colors used by the scoreboard lines (the lines live in lang/<language>.yml and use
   # %c_label%, %c_value%, %c_team%, %c_on%, %c_off%, %c_member_on%, %c_member_off%, %c_muted%)
@@ -82,25 +95,48 @@ scoreboard:
     member-online: "&a"  # connected teammates
     member-offline: "&8" # disconnected teammates
     muted: "&7"          # secondary text
-  # Optional: write your own lines here to replace the ones from the language file.
-  # Leave it as [] to use the language file. You can use any color code and the placeholders
-  # (%kills% %team% %team_members% %pvp% %time% %border_timer% %alive% %alive_teams%
-  #  %border_radius% %border_distance% %border_center_x% %border_center_z% ...).
-  # Example:
+  # Your own lines (maximum 15, "" = blank line). [] = use the language file.
+  # Placeholders:
+  #   %player% %kills% %deaths% %kdr% %health% %ping% %x% %y% %z% %online%
+  #   %team% %team_size% %team_members% (must be alone on its line)
+  #   %pvp% %pvp_timer% %time% %border_timer% %alive% %alive_teams%
+  #   %border_radius% %border_distance% %border_center_x% %border_center_z%
+  #   %border_min_x% %border_max_x% %border_min_z% %border_max_z%
+  # Example (delete "lines: []" and remove the # to use it):
   #   lines:
-  #     - "&eKills: &f%kills%"
+  #     - "&8&m                      "
+  #     - "&eKills: &f%kills% &7KDR &f%kdr%"
   #     - "&eTeam: &b%team%"
+  #     - "%team_members%"
+  #     - "&eTime: &f%time%"
+  #     - "&ePvP: %pvp%"
+  #     - "&eAlive: &f%alive%"
   lines: []
+  # Texts used inside the lines. "" = use the language file.
+  texts:
+    pvp-on: ""            # e.g. "&aON"
+    pvp-off: ""
+    pvp-off-timer: ""     # {time} = time left
+    pvp-timer-active: ""
+    border-shrinking: ""
+    border-finished: ""
+    no-team: ""
+    member-online: ""     # %player% = teammate
+    member-offline: ""
+    no-members: ""
 
 # ---------------- Team above the head and in the tab list ----------------
 nametag:
   enabled: true
 
-# ---------------- Game (/uhc start) ----------------
+# ---------------- Game (/uhc party start) ----------------
 game:
   # Countdown seconds (players are already spread out and frozen)
   start-countdown: 10
-  # Time from the start until PvP is enabled (minutes + seconds are added together)
+  # Seconds of invulnerability after the spread and countdown (0 = none)
+  protection-seconds: 30
+  # Time from the start until PvP is enabled (minutes + seconds are added together).
+  # Can be changed with /uhc pvp time <time>
   pvp-enable-minutes: 20
   pvp-enable-seconds: 0
   # Time a disconnected player has to come back before being eliminated
@@ -126,6 +162,28 @@ border:
   shrink-duration-seconds: 0
   # Final border size (diameter, in blocks)
   final-size: 100
+
+# ---------------- Anti-camping ----------------
+# If no member of a team leaves the same area for too long, their position is announced
+anti-camp:
+  enabled: true
+  # Only counts while PvP is enabled
+  only-with-pvp: true
+  seconds: 300
+  radius: 30
+  # The team is warned this many seconds before (0 = no warning)
+  warning-seconds: 60
+
+# ---------------- Tracker ----------------
+# Recipe: player head + compass. Right click shows the closest enemy.
+tracker:
+  enabled: true
+  cooldown-seconds: 30
+
+# ---------------- Victory ----------------
+victory-fireworks:
+  enabled: true
+  rounds: 8
 
 # ---------------- Sounds ----------------
 # Use the Minecraft sound name (e.g. entity.ender_dragon.growl). Set "none" to mute.

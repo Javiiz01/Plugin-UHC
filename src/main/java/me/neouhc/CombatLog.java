@@ -1,5 +1,10 @@
 package me.neouhc;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.Map.Entry;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
@@ -12,201 +17,181 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
-
-/**
- * Combat log: al pelear con otro jugador quedas "en combate" unos segundos y, si te desconectas,
- * mueres. Opcionalmente (one-vs-one) mientras estas en combate solo puedes pelear con tu rival.
- */
 public final class CombatLog implements Listener {
+   private final NeoUHC plugin;
+   private final Map<UUID, Long> until = new HashMap();
+   private final Map<UUID, UUID> opponent = new HashMap();
+   private final Map<UUID, Long> lastWarning = new HashMap();
+   private BukkitTask task;
 
-    private final NeoUHC plugin;
-    private final Map<UUID, Long> until = new HashMap<>();
-    private final Map<UUID, UUID> opponent = new HashMap<>();
-    private final Map<UUID, Long> lastWarning = new HashMap<>();
-    private BukkitTask task;
+   public CombatLog(NeoUHC plugin) {
+      this.plugin = plugin;
+   }
 
-    public CombatLog(NeoUHC plugin) {
-        this.plugin = plugin;
-    }
+   public void start() {
+      this.task = Bukkit.getScheduler().runTaskTimer(this.plugin, this::tick, 20L, 20L);
+   }
 
-    public void start() {
-        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
-    }
+   public void shutdown() {
+      if (this.task != null) {
+         this.task.cancel();
+         this.task = null;
+      }
 
-    public void shutdown() {
-        if (task != null) {
-            task.cancel();
-            task = null;
-        }
-        until.clear();
-        opponent.clear();
-    }
+      this.until.clear();
+      this.opponent.clear();
+   }
 
-    private boolean enabled() {
-        return plugin.getConfig().getBoolean("combat-log.enabled", true);
-    }
+   private boolean enabled() {
+      return this.plugin.getConfig().getBoolean("combat-log.enabled", true);
+   }
 
-    private boolean oneVsOne() {
-        return plugin.getConfig().getBoolean("combat-log.one-vs-one.enabled", false);
-    }
+   private boolean oneVsOne() {
+      return this.plugin.getConfig().getBoolean("combat-log.one-vs-one.enabled", false);
+   }
 
-    private long seconds() {
-        return Math.max(1, plugin.getConfig().getLong("combat-log.seconds", 30));
-    }
+   private long seconds() {
+      return Math.max(1L, this.plugin.getConfig().getLong("combat-log.seconds", 30L));
+   }
 
-    public boolean inCombat(UUID id) {
-        Long t = until.get(id);
-        return t != null && t > System.currentTimeMillis();
-    }
+   public void clear() {
+      this.until.clear();
+      this.opponent.clear();
+      this.lastWarning.clear();
+   }
 
-    private static Player attackerOf(EntityDamageByEntityEvent e) {
-        if (e.getDamager() instanceof Player direct) {
-            return direct;
-        }
-        if (e.getDamager() instanceof Projectile proj && proj.getShooter() instanceof Player shooter) {
-            return shooter;
-        }
-        return null;
-    }
+   public boolean inCombat(UUID id) {
+      Long t = (Long)this.until.get(id);
+      return t != null && t > System.currentTimeMillis();
+   }
 
-    // ---------------------------------------------------------------- 1v1 (sin terceros)
+   private static Player attackerOf(EntityDamageByEntityEvent e) {
+      if (e.getDamager() instanceof Player direct) {
+         return direct;
+      } else {
+         return e.getDamager() instanceof Projectile proj && proj.getShooter() instanceof Player shooter ? shooter : null;
+      }
+   }
 
-    /** Si p esta en combate con otro, solo puede pelear con ese rival (o con su equipo si se permite). */
-    private boolean partnerOk(Player p, Player other) {
-        if (!inCombat(p.getUniqueId())) {
-            return true;
-        }
-        UUID opp = opponent.get(p.getUniqueId());
-        if (opp == null || opp.equals(other.getUniqueId())) {
-            return true;
-        }
-        return plugin.getConfig().getBoolean("combat-log.one-vs-one.allow-opponent-team", true)
-                && plugin.teams().sameTeam(opp, other.getUniqueId());
-    }
+   private boolean partnerOk(Player p, Player other) {
+      if (!this.inCombat(p.getUniqueId())) {
+         return true;
+      }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onThirdParty(EntityDamageByEntityEvent e) {
-        if (!enabled() || !oneVsOne() || !(e.getEntity() instanceof Player victim)) {
-            return;
-        }
-        Player attacker = attackerOf(e);
-        if (attacker == null || attacker.equals(victim)) {
-            return;
-        }
-        if (!partnerOk(attacker, victim) || !partnerOk(victim, attacker)) {
-            e.setCancelled(true);
-            long now = System.currentTimeMillis();
-            Long last = lastWarning.get(attacker.getUniqueId());
-            if (last == null || now - last >= 1000) {
-                lastWarning.put(attacker.getUniqueId(), now);
-                plugin.msg(attacker, "combat.third-party");
+      UUID opp = (UUID)this.opponent.get(p.getUniqueId());
+      return opp != null && !opp.equals(other.getUniqueId())
+         ? this.plugin.getConfig().getBoolean("combat-log.one-vs-one.allow-opponent-team", true) && this.plugin.teams().sameTeam(opp, other.getUniqueId())
+         : true;
+   }
+
+   @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+   public void onThirdParty(EntityDamageByEntityEvent e) {
+      if (this.enabled() && this.oneVsOne() && e.getEntity() instanceof Player victim) {
+         Player attacker = attackerOf(e);
+         if (attacker != null && !attacker.equals(victim)) {
+            if (!this.partnerOk(attacker, victim) || !this.partnerOk(victim, attacker)) {
+               e.setCancelled(true);
+               long now = System.currentTimeMillis();
+               Long last = (Long)this.lastWarning.get(attacker.getUniqueId());
+               if (last == null || now - last >= 1000L) {
+                  this.lastWarning.put(attacker.getUniqueId(), now);
+                  this.plugin.msg(attacker, "combat.third-party");
+               }
             }
-        }
-    }
+         }
+      }
+   }
 
-    // ---------------------------------------------------------------- marcar combate
+   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+   public void onHit(EntityDamageByEntityEvent e) {
+      if (this.enabled() && e.getEntity() instanceof Player victim) {
+         Player attacker = attackerOf(e);
+         if (attacker != null && !attacker.equals(victim)) {
+            if (!this.plugin.teams().sameTeam(attacker.getUniqueId(), victim.getUniqueId())) {
+               this.tag(attacker, victim);
+            }
+         }
+      }
+   }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onHit(EntityDamageByEntityEvent e) {
-        if (!enabled() || !(e.getEntity() instanceof Player victim)) {
-            return;
-        }
-        Player attacker = attackerOf(e);
-        if (attacker == null || attacker.equals(victim)) {
-            return;
-        }
-        if (plugin.teams().sameTeam(attacker.getUniqueId(), victim.getUniqueId())) {
-            return;
-        }
-        tag(attacker, victim);
-    }
+   private void tag(Player a, Player b) {
+      long expire = System.currentTimeMillis() + this.seconds() * 1000L;
+      boolean aNew = !this.inCombat(a.getUniqueId());
+      boolean bNew = !this.inCombat(b.getUniqueId());
+      this.until.put(a.getUniqueId(), expire);
+      this.until.put(b.getUniqueId(), expire);
+      this.opponent.put(a.getUniqueId(), b.getUniqueId());
+      this.opponent.put(b.getUniqueId(), a.getUniqueId());
+      if (aNew) {
+         this.plugin.msg(a, "combat.enter", "seconds", String.valueOf(this.seconds()));
+      }
 
-    private void tag(Player a, Player b) {
-        long expire = System.currentTimeMillis() + seconds() * 1000L;
-        boolean aNew = !inCombat(a.getUniqueId());
-        boolean bNew = !inCombat(b.getUniqueId());
-        until.put(a.getUniqueId(), expire);
-        until.put(b.getUniqueId(), expire);
-        opponent.put(a.getUniqueId(), b.getUniqueId());
-        opponent.put(b.getUniqueId(), a.getUniqueId());
-        if (aNew) {
-            plugin.msg(a, "combat.enter", "seconds", String.valueOf(seconds()));
-        }
-        if (bNew) {
-            plugin.msg(b, "combat.enter", "seconds", String.valueOf(seconds()));
-        }
-    }
+      if (bNew) {
+         this.plugin.msg(b, "combat.enter", "seconds", String.valueOf(this.seconds()));
+      }
+   }
 
-    private void tick() {
-        if (!enabled()) {
-            until.clear();
-            opponent.clear();
-            return;
-        }
-        long now = System.currentTimeMillis();
-        boolean actionbar = plugin.getConfig().getBoolean("combat-log.actionbar", true);
-        for (Map.Entry<UUID, Long> en : new ArrayList<>(until.entrySet())) {
-            UUID id = en.getKey();
+   private void tick() {
+      if (!this.enabled()) {
+         this.until.clear();
+         this.opponent.clear();
+      } else {
+         long now = System.currentTimeMillis();
+         boolean actionbar = this.plugin.getConfig().getBoolean("combat-log.actionbar", true);
+
+         for (Entry<UUID, Long> en : new ArrayList<Entry<UUID, Long>>(this.until.entrySet())) {
+            UUID id = (UUID)en.getKey();
             Player p = Bukkit.getPlayer(id);
-            if (en.getValue() <= now) {
-                until.remove(id);
-                opponent.remove(id);
-                if (p != null) {
-                    plugin.msg(p, "combat.leave");
-                }
+            if ((Long)en.getValue() <= now) {
+               this.until.remove(id);
+               this.opponent.remove(id);
+               if (p != null) {
+                  this.plugin.msg(p, "combat.leave");
+               }
             } else if (p != null && actionbar) {
-                int left = (int) Math.ceil((en.getValue() - now) / 1000.0);
-                String text = NeoUHC.color(plugin.tr("combat.actionbar", "seconds", String.valueOf(left)));
-                p.spigot().sendMessage(ChatMessageType.ACTION_BAR,
-                        new TextComponent(TextComponent.fromLegacyText(text)));
+               int left = (int)Math.ceil(((Long)en.getValue() - now) / 1000.0);
+               String text = NeoUHC.color(this.plugin.tr("combat.actionbar", "seconds", String.valueOf(left)));
+               p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(TextComponent.fromLegacyText(text)));
             }
-        }
-    }
+         }
+      }
+   }
 
-    // ---------------------------------------------------------------- desconexion y muerte
+   public CombatLog.QuitResult onQuit(Player p) {
+      UUID id = p.getUniqueId();
+      boolean tagged = this.enabled() && this.inCombat(id);
+      UUID oppId = (UUID)this.opponent.get(id);
+      this.until.remove(id);
+      this.opponent.remove(id);
+      if (!tagged) {
+         return new CombatLog.QuitResult(false, null, false);
+      }
 
-    /** Resultado de desconectarse: si estaba en combate, contra quien y si murio al instante. */
-    public record QuitResult(boolean tagged, String opponent, boolean killed) {
-    }
+      String oppName = oppId != null ? Bukkit.getOfflinePlayer(oppId).getName() : null;
+      if (oppName == null) {
+         oppName = "?";
+      }
 
-    /** Lo llama GameListener cuando un jugador se desconecta. */
-    public QuitResult onQuit(Player p) {
-        UUID id = p.getUniqueId();
-        boolean tagged = enabled() && inCombat(id);
-        UUID oppId = opponent.get(id);
-        until.remove(id);
-        opponent.remove(id);
-        if (!tagged) {
-            return new QuitResult(false, null, false);
-        }
-        String oppName = oppId != null ? Bukkit.getOfflinePlayer(oppId).getName() : null;
-        if (oppName == null) {
-            oppName = "?";
-        }
-        // kill-on-quit: true = muere al instante; false = tiene un tiempo para volver (durante la partida).
-        if (plugin.getConfig().getBoolean("combat-log.kill-on-quit", false) && !p.isDead()) {
-            plugin.broadcast(plugin.tr("combat.logout", "player", p.getName()));
-            p.setHealth(0.0);
-            return new QuitResult(true, oppName, true);
-        }
-        return new QuitResult(true, oppName, false);
-    }
+      if (this.plugin.getConfig().getBoolean("combat-log.kill-on-quit", false) && !p.isDead()) {
+         this.plugin.broadcast(this.plugin.tr("combat.logout", "player", p.getName()));
+         p.setHealth(0.0);
+         return new CombatLog.QuitResult(true, oppName, true);
+      } else {
+         return new CombatLog.QuitResult(true, oppName, false);
+      }
+   }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onDeath(PlayerDeathEvent e) {
-        UUID dead = e.getEntity().getUniqueId();
-        until.remove(dead);
-        opponent.remove(dead);
-        // Quien peleaba contra el muerto deja de estar en combate con el.
-        for (Map.Entry<UUID, UUID> en : new ArrayList<>(opponent.entrySet())) {
-            if (en.getValue().equals(dead)) {
-                until.remove(en.getKey());
-                opponent.remove(en.getKey());
-            }
-        }
-    }
+   @EventHandler(priority = EventPriority.MONITOR)
+   public void onDeath(PlayerDeathEvent e) {
+      UUID dead = e.getEntity().getUniqueId();
+      this.until.remove(dead);
+      this.opponent.remove(dead);
+
+      // Whoever was fighting the dead player KEEPS the combat timer; they are only
+      // released from the 1v1 link so they can be attacked by someone else.
+      this.opponent.values().removeIf(dead::equals);
+   }
+
+   public record QuitResult(boolean tagged, String opponent, boolean killed) {
+   }
 }
