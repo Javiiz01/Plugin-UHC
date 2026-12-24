@@ -1,124 +1,116 @@
 # NeoUHC 1.5.0
 
-Plugin UHC para Minecraft 1.21 (Spigot/Paper, Java 21): equipos, scoreboard, temporizadores,
-combat log, escenarios, espectador, rastreador y guardado de partidas.
+UHC plugin for Minecraft 1.21 (Spigot/Paper, Java 21): teams, scoreboard, timers, combat log, scenarios, spectator, tracker, and match saving.
 
-## Instalación
+## Installation
 
-1. Apaga el servidor.
-2. En `plugins/`, borra el `.jar` anterior (y cualquier `UHCCore*.jar` o carpeta `plugins/UHCCore` que quede).
-3. Copia `NeoUHC-1.5.0.jar` y enciende el servidor.
+1. Stop the server.
+2. In `plugins/`.
+3. Copy `NeoUHC-1.5.0.jar` and start the server.
 
-Si ya tenías NeoUHC, tu `config.yml` se conserva: las opciones nuevas funcionan con sus valores por
-defecto, pero no aparecen escritas en el archivo. Para verlas, renombra `plugins/NeoUHC/config.yml`,
-reinicia y copia tus cambios al archivo nuevo. Para español usa `language: es`.
+If you already had NeoUHC, your `config.yml` is preserved: new options use their default values, though they will not appear written in the file. To see them, rename `plugins/NeoUHC/config.yml`, restart, and copy your changes into the new file. For Spanish, use `language: es`.
 
-## Comandos de administración (`uhc.admin`)
+## Admin commands (`uhc.admin`)
 
-| Comando | Qué hace |
-|---|---|
-| `/uhc party start` | Reparte, congela, cuenta atrás y empieza |
-| `/uhc party stop` | Detiene la partida |
-| `/uhc party reset` | Reinicia partida, temporizadores, kills, PvP, borde y scoreboard (mantiene los equipos) |
-| `/uhc check` | Muestra qué falta antes de empezar |
-| `/uhc resume` | Continúa una partida guardada |
-| `/uhc teams random [tamaño]` | Arma equipos al azar con quienes no tienen equipo |
-| `/uhc pvp <on\|off>` | Activa o desactiva el PvP |
-| `/uhc pvp time <tiempo>` | Cambia cuándo se activa el PvP (`30s`, `10m`, `1h`; un número solo son minutos). En partida cuenta desde ahora |
-| `/uhc tprandom` | Teletransporte aleatorio, cada equipo en un lugar distinto |
-| `/uhc scenario <cutclean\|timebomb> [on\|off]` | Activa o desactiva escenarios (ver abajo) |
-| `/uhc border ...` | Controla el borde |
-| `/uhc regen <on\|off>` | Regeneración natural |
-| `/uhc reset <kills\|teams>` | Reinicia kills o equipos |
-| `/uhc reload` / `/uhc version` | Recarga la configuración / muestra la versión |
+| Command | What it does |
+| --- | --- |
+| `/uhc party start` | Distributes, freezes, counts down, and starts |
+| `/uhc party stop` | Stops the match |
+| `/uhc party reset` | Resets match, timers, kills, PvP, border, and scoreboard (keeps teams) |
+| `/uhc check` | Shows what is missing before starting |
+| `/uhc resume` | Continues a saved match |
+| `/uhc teams random [size]` | Forms random teams with players who do not have a team |
+| `/uhc pvp <on\|off>` | Enables or disables PvP |
+| `/uhc pvp time <time>` | Changes when PvP activates (`30s`, `10m`, `1h`; a plain number is minutes). During a match, it counts from now |
+| `/uhc tprandom` | Random teleport, each team in a different spot |
+| `/uhc scenario <cutclean\|timebomb> [on\|off]` | Enables or disables scenarios (see below) |
+| `/uhc border ...` | Controls the border |
+| `/uhc regen <on\|off>` | Natural regeneration |
+| `/uhc reset <kills\|teams>` | Resets kills or teams |
+| `/uhc reload` / `/uhc version` | Reloads the configuration / shows the version |
 
-## ¿Qué es `/uhc scenario`?
+## What is `/uhc scenario`?
 
-Los **escenarios** son reglas especiales que cambian cómo se juega la partida. Este comando los
-enciende o apaga sin reiniciar el servidor.
+**Scenarios** are special rules that change how the match is played. This command toggles them on or off without restarting the server.
 
-| Escenario | Efecto |
-|---|---|
-| `cutclean` | Los minerales salen ya fundidos (hierro, oro, cobre, escombros ancestrales) y los animales sueltan la comida cocida |
-| `timebomb` | El cofre que queda al morir un jugador explota tras una cuenta atrás (30 s por defecto) |
+| Scenario | Effect |
+| --- | --- |
+| `cutclean` | Ores drop already smelted (iron, gold, copper, ancient debris) and animals drop cooked food |
+| `timebomb` | The chest left behind when a player dies explodes after a countdown (30 s by default) |
 
-- `/uhc scenario` muestra cuáles están activos.
-- `/uhc scenario cutclean` lo cambia (si estaba activo lo apaga, y al revés).
-- `/uhc scenario timebomb off` lo apaga. El cambio dura hasta `/uhc reload` o un reinicio;
-  para dejarlo fijo edita `scenarios` en `config.yml`.
+* `/uhc scenario` shows which ones are active.
+* `/uhc scenario cutclean` toggles it (turns it off if active, and vice versa).
+* `/uhc scenario timebomb off` turns it off. The change lasts until `/uhc reload` or a restart; to make it permanent, edit `scenarios` in `config.yml`.
 
-## Comandos de jugadores
+## Player commands
 
-| Comando | Qué hace |
-|---|---|
-| `/team create <nombre>` | Crea un equipo (3 a 16 caracteres) |
-| `/team invite <jugador>`, `/team accept` | Invitar y aceptar |
-| `/team leave` | Salir (el líder no puede: usa `disband`) |
-| `/team disband` | Disuelve el equipo (solo líder) |
-| `/team leader <jugador>` | Pasa el liderazgo (solo líder) |
-| `/team kick`, `rename`, `color`, `list`, `info` | Gestión del equipo |
-| `/tc`, `/tl` | Chat de equipo y coordenadas |
-| `/leaderboard kills` | Top de kills |
-| `/spectate` (`/spec`) | Menú para espectadores: ir a los vivos y ver sus equipos |
+| Command | What it does |
+| --- | --- |
+| `/team create <name>` | Creates a team (3 to 16 characters) |
+| `/team invite <player>`, `/team accept` | Invite and accept |
+| `/team leave` | Leave (the leader cannot: use `disband`) |
+| `/team disband` | Disbands the team (leader only) |
+| `/team leader <player>` | Transfers leadership (leader only) |
+| `/team kick`, `rename`, `color`, `list`, `info` | Team management |
+| `/tc`, `/tl` | Team chat and coordinates |
+| `/leaderboard kills` | Top kills |
+| `/spectate` (`/spec`) | Spectator menu: warp to living players and view their teams |
 
-Con la partida en curso no se puede salir, disolver ni expulsar de un equipo.
+While a match is in progress, you cannot leave, disband, or kick from a team.
 
-## Mecánicas
+## Mechanics
 
-- **Protección inicial:** 30 s sin daño tras la cuenta atrás (`game.protection-seconds`).
-- **Combat log:** al matar a alguien conservas tu tiempo en combate.
-- **Rastreador:** cabeza de jugador + brújula en la mesa de crafteo. Clic derecho muestra al
-  enemigo más cercano en tu dimensión: coordenadas, distancia, altura y una flecha que indica hacia
-  dónde ir según hacia dónde miras (espera de 30 s).
-- **Anti-camping:** si un equipo no sale de un radio de 30 bloques durante 5 minutos (con PvP activo),
-  se anuncia su ubicación. Avisa 1 minuto antes.
-- **Victoria:** solo los integrantes del equipo ganador que sigan vivos reciben fuegos artificiales
-  (no hacen daño).
-- **Equipos automáticos:** con `teams.auto-on-start: true` se arman al empezar.
+* **Initial protection:** 30 s with no damage after the countdown (`game.protection-seconds`).
+* **Combat log:** killing someone keeps your combat timer.
+* **Tracker:** player head + compass in the crafting table. Right-clicking shows the nearest enemy in your dimension: coordinates, distance, height, and an arrow pointing where to go based on where you are facing (30 s cooldown).
+* **Anti-camping:** if a team does not leave a 30-block radius for 5 minutes (with PvP active), their location is announced. Warns 1 minute beforehand.
+* **Victory:** only surviving members of the winning team receive fireworks (they deal no damage).
+* **Automatic teams:** with `teams.auto-on-start: true`, teams are formed on start.
 
-## Guardar y reanudar
+## Save and resume
 
-La partida se guarda cada 5 segundos en `plugins/NeoUHC/saved-game.yml`. Tras un cierre, usa
-`/uhc resume`. Quien no haya vuelto tiene el tiempo normal de reconexión. No se recuperan las cuentas
-atrás de TimeBomb ni el combat log. Empezar otra partida, `party stop` o `party reset` borran el guardado.
+The match is saved every 5 seconds to `plugins/NeoUHC/saved-game.yml`. After a shutdown, use `/uhc resume`. Players who haven't returned have the normal reconnect window. TimeBomb countdowns and combat log are not recovered. Starting another match, `party stop`, or `party reset` deletes the save.
 
 ## Scoreboard
 
-Todo se edita en `config.yml`, sección `scoreboard`: activar/ocultar, velocidad de refresco, título,
-líneas, textos y colores. Los placeholders están listados en el mismo archivo. Aplica con `/uhc reload`.
+Everything is edited in `config.yml`, under the `scoreboard` section: enable/hide, refresh rate, title, lines, texts, and colors. Placeholders are listed in the same file. Applies with `/uhc reload`.
 
-## Compilar
+## Build
 
-`mvn package` (Java 21). El código de `src/` se reconstruyó a partir del `.jar` 1.4.0, por lo que no
-conserva los comentarios originales.
+`mvn package` (Java 21). The code in `src/` was reconstructed from the 1.4.0 `.jar`, so it does not preserve the original comments.
 
-## Historial de versiones
+## Changelog
 
 ### 1.5.0
-**Nuevo**
-- `/uhc pvp time`, `/uhc check`, `/uhc resume` y `/uhc teams random`.
-- `/uhc party start|stop|reset` (reemplaza a `/uhc start` y `/uhc stop`).
-- `/team disband` y `/team leader`; aviso al disolver un equipo.
-- Menú de espectador (`/spec`), rastreador, protección inicial y anti-camping.
-- Equipos automáticos al empezar (opcional).
-- Guardado de la partida.
-- Fuegos artificiales para los ganadores que sigan vivos.
 
-**Cambios**
-- El líder ya no puede usar `/team leave`.
-- Equipos bloqueados durante la partida.
-- Nombres de equipo de al menos 3 caracteres.
-- El TP aleatorio separa a los equipos entre sí (`tp-min-team-distance`).
-- `/leaderboard kills` muestra solo las kills; se eliminaron el KDR y `/leaderboard kdr`.
-- Scoreboard personalizable desde `config.yml`.
-- Nuevo mensaje del rastreador, con dirección, flecha, distancia y altura.
-- El ranking se abre solo con `/leaderboard` (sin `/leaderboards`, `/lb` ni `/top`).
+**Added**
 
-**Correcciones**
-- `/uhc party reset` limpia la scoreboard que quedaba pegada al terminar.
-- Matar a un jugador ya no quita tu combat log.
-- Al terminar la partida se limpian el combat log y las reconexiones pendientes.
-- Eliminados los archivos antiguos de UHCCore dentro del `.jar`.
+* `/uhc pvp time`, `/uhc check`, `/uhc resume`, and `/uhc teams random`.
+* `/uhc party start|stop|reset` (replaces `/uhc start` and `/uhc stop`).
+* `/team disband` and `/team leader`; warning when disbanding a team.
+* Spectator menu (`/spec`), tracker, initial protection, and anti-camping.
+* Automatic teams on start (optional).
+* Match saving.
+* Fireworks for surviving winners.
+
+**Changed**
+
+* Leaders can no longer use `/team leave`.
+* Teams locked during a match.
+* Team names must be at least 3 characters.
+* Random TP separates teams from one another (`tp-min-team-distance`).
+* `/leaderboard kills` shows kills only; KDR and `/leaderboard kdr` were removed.
+* Customizable scoreboard in `config.yml`.
+* New tracker message with direction, arrow, distance, and height.
+* Leaderboard opens only with `/leaderboard` (no `/leaderboards`, `/lb`, or `/top`).
+
+**Fixed**
+
+* `/uhc party reset` clears the scoreboard left stuck after a match ends.
+* Killing a player no longer clears your combat log.
+* Combat log and pending reconnections are cleared when a match ends.
+* Removed old UHCCore files inside the `.jar`.
 
 ### 1.4.0
-- Versión base.
+
+* Base version.
