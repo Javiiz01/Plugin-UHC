@@ -111,5 +111,5 @@ placeholders are listed in the file. `%regen_timer%` shows the regeneration coun
 - Configurable scoreboard.
 - Fixed the scoreboard staying stuck after a game and killers losing their combat timer.
 
-### 1.4.0
+### 1.0.0
 - Base version.
