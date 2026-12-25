@@ -112,5 +112,5 @@ están listados en el archivo. `%regen_timer%` muestra la cuenta atrás de regen
 - Scoreboard configurable.
 - Corregida la scoreboard pegada al terminar y la pérdida del combat log al matar.
 
-### 1.4.0
+### 1.0.0
 - Versión base.
