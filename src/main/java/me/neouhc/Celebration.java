@@ -16,7 +16,6 @@ import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
 
-/** Fireworks for the surviving winners. */
 public final class Celebration implements Listener {
    private final NeoUHC plugin;
    private final NamespacedKey key;
@@ -71,7 +70,6 @@ public final class Celebration implements Listener {
       firework.getPersistentDataContainer().set(this.key, PersistentDataType.BYTE, (byte)1);
    }
 
-   /** Victory fireworks never hurt anyone. */
    @EventHandler(priority = EventPriority.LOWEST)
    public void onDamage(EntityDamageByEntityEvent e) {
       if (e.getDamager() instanceof Firework firework && firework.getPersistentDataContainer().has(this.key, PersistentDataType.BYTE)) {

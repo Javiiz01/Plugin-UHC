@@ -25,7 +25,7 @@ import org.bukkit.inventory.ItemStack;
 
 public final class GameListener implements Listener {
    private final NeoUHC plugin;
-   private final Map<UUID, Long> lastDropLog = new HashMap();
+   private final Map<UUID, Long> lastDropLog = new HashMap<>();
 
    public GameListener(NeoUHC plugin) {
       this.plugin = plugin;
@@ -41,7 +41,7 @@ public final class GameListener implements Listener {
       }
 
       if (this.plugin.getConfig().getBoolean("join-message", true)) {
-         for (String line : this.plugin.lang().list("join.welcome", "version", this.plugin.version())) {
+         for (String line : this.plugin.lang().list("join.banner", "version", this.plugin.version(), "server", this.plugin.serverName())) {
             joined.sendMessage(NeoUHC.color(line));
          }
       }
@@ -59,7 +59,7 @@ public final class GameListener implements Listener {
    public void onDeath(PlayerDeathEvent e) {
       Player victim = e.getEntity();
       ItemStack head = this.plugin.createHead(victim.getName(), victim.getPlayerProfile());
-      List<ItemStack> loot = new ArrayList(e.getDrops());
+      List<ItemStack> loot = new ArrayList<>(e.getDrops());
       e.getDrops().clear();
       this.plugin.timeBomb().spawn(victim, loot, head, this.plugin.getConfig().getBoolean("scenarios.timebomb", true));
       if (this.plugin.getConfig().getBoolean("death-lightning", true) && victim.getLocation().getWorld() != null) {
@@ -101,7 +101,6 @@ public final class GameListener implements Listener {
          if (this.plugin.game().isStarting()) {
             e.setCancelled(true);
          } else if (this.plugin.game().isProtected(victim.getUniqueId())) {
-            // /kill and the void still work during the initial protection
             DamageCause cause = e.getCause();
             if (cause != DamageCause.KILL && cause != DamageCause.VOID) {
                e.setCancelled(true);
@@ -128,15 +127,15 @@ public final class GameListener implements Listener {
    public void onDamage(EntityDamageByEntityEvent e) {
       if (!this.plugin.getConfig().getBoolean("friendly-fire", false)) {
          if (e.getEntity() instanceof Player victim) {
-            Player var8 = null;
+            Player attacker = null;
             if (e.getDamager() instanceof Player direct) {
-               var8 = direct;
+               attacker = direct;
             } else if (e.getDamager() instanceof Projectile proj && proj.getShooter() instanceof Player shooter) {
-               var8 = shooter;
+               attacker = shooter;
             }
 
-            if (var8 != null && !var8.equals(victim)) {
-               if (this.plugin.teams().sameTeam(var8.getUniqueId(), victim.getUniqueId())) {
+            if (attacker != null && !attacker.equals(victim)) {
+               if (this.plugin.teams().sameTeam(attacker.getUniqueId(), victim.getUniqueId())) {
                   e.setCancelled(true);
                }
             }
@@ -171,7 +170,7 @@ public final class GameListener implements Listener {
       if (e.isCancelled()) {
          Player p = e.getPlayer();
          long now = System.currentTimeMillis();
-         Long last = (Long)this.lastDropLog.get(p.getUniqueId());
+         Long last = this.lastDropLog.get(p.getUniqueId());
          if (last == null || now - last >= 10000L) {
             this.lastDropLog.put(p.getUniqueId(), now);
             this.plugin

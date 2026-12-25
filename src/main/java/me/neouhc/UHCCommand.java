@@ -19,7 +19,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
 public final class UHCCommand implements TabExecutor {
-   private static final List<String> SUBCOMMANDS = List.of(new String[]{"party", "pvp", "teams", "check", "resume", "tprandom", "scenario", "border", "regen", "reset", "reload", "version"});
+   private static final List<String> SUBCOMMANDS = List.of("help", "party", "pvp", "teams", "check", "resume", "tprandom", "scenario", "border", "regen", "reset", "reload", "version");
    private static final List<String> SCENARIOS = List.of("cutclean", "timebomb");
    private static final List<String> RESETS = List.of("kills", "teams");
    private final NeoUHC plugin;
@@ -29,22 +29,30 @@ public final class UHCCommand implements TabExecutor {
    }
 
    private World worldFor(CommandSender sender) {
-      return sender instanceof Player p ? p.getWorld() : (World)Bukkit.getWorlds().get(0);
+      return sender instanceof Player p ? p.getWorld() : Bukkit.getWorlds().get(0);
    }
 
    private void help(CommandSender sender) {
-      for (String line : this.plugin.lang().list("uhc.commands")) {
+      this.sendLines(sender, "help.players");
+      if (sender.hasPermission("uhc.admin")) {
+         this.sendLines(sender, "help.admin");
+      }
+   }
+
+   private void sendLines(CommandSender sender, String key) {
+      for (String line : this.plugin.lang().list(key)) {
          sender.sendMessage(NeoUHC.color(line));
       }
    }
 
    public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
-      if (args.length == 0) {
-         this.help(sender);
+      String sub = args.length == 0 ? "help" : args[0].toLowerCase(Locale.ROOT);
+      if (!sub.equals("help") && !sub.equals("version") && !sender.hasPermission("uhc.admin")) {
+         this.plugin.msg(sender, "general.no-permission");
          return true;
       }
 
-      switch (args[0].toLowerCase(Locale.ROOT)) {
+      switch (sub) {
          case "party":
             this.party(sender, args);
             break;
@@ -84,7 +92,9 @@ public final class UHCCommand implements TabExecutor {
             this.reset(sender, args);
             break;
          case "version":
-            this.plugin.msg(sender, "uhc.version", "version", this.plugin.version(), "minecraft", this.plugin.getServer().getBukkitVersion());
+            for (String line : this.plugin.lang().list("uhc.version-info", "version", this.plugin.version(), "server", this.plugin.serverName())) {
+               sender.sendMessage(NeoUHC.color(line));
+            }
             break;
          case "reload":
             this.plugin.reloadAll();
@@ -137,7 +147,7 @@ public final class UHCCommand implements TabExecutor {
 
          long seconds = Math.round(parsed);
          boolean running = this.plugin.game().setPvpTime(seconds);
-         this.savePvpTime(seconds);
+         this.saveSetting("game.pvp-enable-minutes", 0, "game.pvp-enable-seconds", seconds);
          this.plugin.msg(sender, running ? "uhc.pvp-time-running" : "uhc.pvp-time-idle", "time", GameManager.human(seconds));
          this.plugin.scoreboard().updateAll();
       } else {
@@ -145,14 +155,14 @@ public final class UHCCommand implements TabExecutor {
       }
    }
 
-   /** Saves only the PvP time, without writing other temporary changes to config.yml. */
-   private void savePvpTime(long seconds) {
-      this.plugin.getConfig().set("game.pvp-enable-minutes", 0);
-      this.plugin.getConfig().set("game.pvp-enable-seconds", seconds);
+   private void saveSetting(Object... pairs) {
       File file = new File(this.plugin.getDataFolder(), "config.yml");
       YamlConfiguration stored = YamlConfiguration.loadConfiguration(file);
-      stored.set("game.pvp-enable-minutes", 0);
-      stored.set("game.pvp-enable-seconds", seconds);
+
+      for (int i = 0; i < pairs.length; i += 2) {
+         this.plugin.getConfig().set((String)pairs[i], pairs[i + 1]);
+         stored.set((String)pairs[i], pairs[i + 1]);
+      }
 
       try {
          stored.save(file);
@@ -263,7 +273,7 @@ public final class UHCCommand implements TabExecutor {
 
       FileConfiguration cfg = this.plugin.getConfig();
       double initial = cfg.getDouble("game.initial-border-size", 0.0);
-      double size = initial > 0.0 ? initial : ((World)Bukkit.getWorlds().get(0)).getWorldBorder().getSize();
+      double size = initial > 0.0 ? initial : (Bukkit.getWorlds().get(0)).getWorldBorder().getSize();
       if (size >= 1000000.0) {
          problems.add(this.plugin.tr("check.border-unset"));
       } else if (cfg.getDouble("border.final-size", 100.0) >= size) {
@@ -444,18 +454,30 @@ public final class UHCCommand implements TabExecutor {
 
    private void regen(CommandSender sender, String[] args) {
       if (args.length < 2) {
-         this.plugin.msg(sender, "uhc.regen-status", "state", this.plugin.tr(this.plugin.naturalRegenAllowed() ? "general.enabled" : "general.disabled"));
-      } else {
-         if (args[1].equalsIgnoreCase("on")) {
-            this.plugin.setRegenOverride(true);
-            this.plugin.broadcast(this.plugin.tr("uhc.regen-on"));
-         } else if (args[1].equalsIgnoreCase("off")) {
-            this.plugin.setRegenOverride(false);
-            this.plugin.broadcast(this.plugin.tr("uhc.regen-off"));
-         } else {
-            this.plugin.msg(sender, "uhc.regen-usage");
+         this.plugin.msg(sender, "regen.status", "state", this.plugin.tr(this.plugin.naturalRegenAllowed() ? "general.enabled" : "general.disabled"),
+               "time", GameManager.human(this.plugin.game().cfgSeconds("game.regen-disable", 10.0)));
+      } else if (args[1].equalsIgnoreCase("on")) {
+         this.plugin.setRegenOverride(true);
+         this.plugin.broadcast(this.plugin.tr("uhc.regen-on"));
+      } else if (args[1].equalsIgnoreCase("off")) {
+         this.plugin.setRegenOverride(false);
+         this.plugin.game().announceRegenOff();
+      } else if (args[1].equalsIgnoreCase("time") && args.length >= 3) {
+         Double parsed = parseSeconds(args[2]);
+         if (parsed == null || parsed < 0.0 || parsed > 86400.0) {
+            this.plugin.msg(sender, "uhc.border-invalid");
+            return;
          }
+
+         long seconds = Math.round(parsed);
+         this.saveSetting("game.disable-natural-regen", true, "game.regen-disable-minutes", 0, "game.regen-disable-seconds", seconds);
+         boolean running = this.plugin.game().setRegenTime(seconds);
+         this.plugin.msg(sender, running ? "regen.time-running" : "regen.time-idle", "time", GameManager.human(seconds));
+      } else {
+         this.plugin.msg(sender, "regen.usage");
       }
+
+      this.plugin.scoreboard().updateAll();
    }
 
    private void reset(CommandSender sender, String[] args) {
@@ -518,6 +540,10 @@ public final class UHCCommand implements TabExecutor {
    }
 
    public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
+      if (!sender.hasPermission("uhc.admin")) {
+         return args.length == 1 ? filter(List.of("help", "version"), args[0]) : List.of();
+      }
+
       if (args.length == 1) {
          return filter(SUBCOMMANDS, args[0]);
       }
@@ -546,7 +572,9 @@ public final class UHCCommand implements TabExecutor {
          if ((args.length == 3 || args.length == 4) && args[0].equalsIgnoreCase("border") && args[1].equalsIgnoreCase("center")) {
             return List.of("~");
          } else if (args.length == 2 && args[0].equalsIgnoreCase("regen")) {
-            return filter(List.of("on", "off"), args[1]);
+            return filter(List.of("on", "off", "time"), args[1]);
+         } else if (args.length == 3 && args[0].equalsIgnoreCase("regen") && args[1].equalsIgnoreCase("time")) {
+            return filter(List.of("5m", "10m", "20m"), args[2]);
          } else if (args.length == 2 && args[0].equalsIgnoreCase("scenario")) {
             return filter(SCENARIOS, args[1]);
          } else if (args.length == 2 && args[0].equalsIgnoreCase("reset")) {

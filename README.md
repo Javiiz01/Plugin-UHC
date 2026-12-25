@@ -1,116 +1,115 @@
-# NeoUHC 1.5.0
+# NeoUHC
 
-UHC plugin for Minecraft 1.21 (Spigot/Paper, Java 21): teams, scoreboard, timers, combat log, scenarios, spectator, tracker, and match saving.
+UHC plugin for Minecraft 1.21 (Spigot / Paper, Java 21). Teams, scoreboard, timers, combat log,
+scenarios, spectator menu and game saving.
+
+Spanish version: [README.es.md](README.es.md)
 
 ## Installation
 
 1. Stop the server.
-2. In `plugins/`.
-3. Copy `NeoUHC-1.5.0.jar` and start the server.
+2. Remove the old NeoUHC jar from `plugins/`.
+3. Add `NeoUHC-1.5.1.jar` and start the server.
 
-If you already had NeoUHC, your `config.yml` is preserved: new options use their default values, though they will not appear written in the file. To see them, rename `plugins/NeoUHC/config.yml`, restart, and copy your changes into the new file. For Spanish, use `language: es`.
+Your `config.yml` is kept when you update. New options work with their default values; to see them in the
+file, rename your config, restart and copy your changes over.
 
-## Admin commands (`uhc.admin`)
+## Commands
 
-| Command | What it does |
-| --- | --- |
-| `/uhc party start` | Distributes, freezes, counts down, and starts |
-| `/uhc party stop` | Stops the match |
-| `/uhc party reset` | Resets match, timers, kills, PvP, border, and scoreboard (keeps teams) |
-| `/uhc check` | Shows what is missing before starting |
-| `/uhc resume` | Continues a saved match |
-| `/uhc teams random [size]` | Forms random teams with players who do not have a team |
-| `/uhc pvp <on\|off>` | Enables or disables PvP |
-| `/uhc pvp time <time>` | Changes when PvP activates (`30s`, `10m`, `1h`; a plain number is minutes). During a match, it counts from now |
-| `/uhc tprandom` | Random teleport, each team in a different spot |
-| `/uhc scenario <cutclean\|timebomb> [on\|off]` | Enables or disables scenarios (see below) |
-| `/uhc border ...` | Controls the border |
-| `/uhc regen <on\|off>` | Natural regeneration |
-| `/uhc reset <kills\|teams>` | Resets kills or teams |
-| `/uhc reload` / `/uhc version` | Reloads the configuration / shows the version |
+### Players
 
-## What is `/uhc scenario`?
+| Command | Description |
+|---|---|
+| `/uhc help` | Commands you can use |
+| `/uhc version` | Plugin and server version |
+| `/team create <name>` | Create a team (3 to 16 characters) |
+| `/team invite <player>`, `/team accept` | Invite and join |
+| `/team leave` | Leave your team (leaders use `disband`) |
+| `/team disband` | Disband the team (leader) |
+| `/team leader <player>` | Pass the leadership (leader) |
+| `/team kick`, `rename`, `color` | Manage your team (leader) |
+| `/team list`, `/team info` | See the teams |
+| `/tc`, `/tl` | Team chat and coordinates |
+| `/leaderboard kills` (`/lb`) | Kill ranking |
+| `/spectate` (`/spec`) | Teleport to alive players (spectators) |
 
-**Scenarios** are special rules that change how the match is played. This command toggles them on or off without restarting the server.
+Teams are locked while a game is running.
+
+### Admins (`uhc.admin`, OP by default)
+
+| Command | Description |
+|---|---|
+| `/uhc party start` | Spread the teams and start the game |
+| `/uhc party stop` | Stop the game |
+| `/uhc party reset` | Reset game, timers, kills, border and scoreboard (teams are kept) |
+| `/uhc check` | What is missing before starting |
+| `/uhc resume` | Continue a saved game |
+| `/uhc teams random [size]` | Put players without a team into random teams |
+| `/uhc pvp <on\|off>` | Turn PvP on or off |
+| `/uhc pvp time <time>` | When PvP turns on |
+| `/uhc regen <on\|off>` | Turn natural regeneration on or off |
+| `/uhc regen time <time>` | When natural regeneration turns off |
+| `/uhc border <start\|speed\|size\|center\|reset>` | Border control |
+| `/uhc scenario <name> [on\|off]` | Scenarios |
+| `/uhc tprandom` | Random teleport by teams |
+| `/uhc reset <kills\|teams>` | Clear kills or teams |
+| `/uhc reload` | Reload the configuration |
+
+Times are written as `30s`, `10m` or `1h`. A number alone means minutes. During a game they count from
+the moment you run the command.
+
+## Scenarios
+
+Scenarios are extra rules for the game. `/uhc scenario` shows which ones are on.
 
 | Scenario | Effect |
-| --- | --- |
-| `cutclean` | Ores drop already smelted (iron, gold, copper, ancient debris) and animals drop cooked food |
-| `timebomb` | The chest left behind when a player dies explodes after a countdown (30 s by default) |
+|---|---|
+| `cutclean` | Ores drop already smelted and animals drop cooked food |
+| `timebomb` | The death chest explodes after 30 seconds |
 
-* `/uhc scenario` shows which ones are active.
-* `/uhc scenario cutclean` toggles it (turns it off if active, and vice versa).
-* `/uhc scenario timebomb off` turns it off. The change lasts until `/uhc reload` or a restart; to make it permanent, edit `scenarios` in `config.yml`.
+`/uhc scenario cutclean` toggles it; add `on` or `off` to set it. The change lasts until a reload or restart.
+To keep it, edit `scenarios` in `config.yml`.
 
-## Player commands
+## Features
 
-| Command | What it does |
-| --- | --- |
-| `/team create <name>` | Creates a team (3 to 16 characters) |
-| `/team invite <player>`, `/team accept` | Invite and accept |
-| `/team leave` | Leave (the leader cannot: use `disband`) |
-| `/team disband` | Disbands the team (leader only) |
-| `/team leader <player>` | Transfers leadership (leader only) |
-| `/team kick`, `rename`, `color`, `list`, `info` | Team management |
-| `/tc`, `/tl` | Team chat and coordinates |
-| `/leaderboard kills` | Top kills |
-| `/spectate` (`/spec`) | Spectator menu: warp to living players and view their teams |
-
-While a match is in progress, you cannot leave, disband, or kick from a team.
-
-## Mechanics
-
-* **Initial protection:** 30 s with no damage after the countdown (`game.protection-seconds`).
-* **Combat log:** killing someone keeps your combat timer.
-* **Tracker:** player head + compass in the crafting table. Right-clicking shows the nearest enemy in your dimension: coordinates, distance, height, and an arrow pointing where to go based on where you are facing (30 s cooldown).
-* **Anti-camping:** if a team does not leave a 30-block radius for 5 minutes (with PvP active), their location is announced. Warns 1 minute beforehand.
-* **Victory:** only surviving members of the winning team receive fireworks (they deal no damage).
-* **Automatic teams:** with `teams.auto-on-start: true`, teams are formed on start.
-
-## Save and resume
-
-The match is saved every 5 seconds to `plugins/NeoUHC/saved-game.yml`. After a shutdown, use `/uhc resume`. Players who haven't returned have the normal reconnect window. TimeBomb countdowns and combat log are not recovered. Starting another match, `party stop`, or `party reset` deletes the save.
+- **Natural regeneration timer:** turns off 10 minutes after the start. The scoreboard counts down and a
+  title warns everyone. Set it with `game.regen-disable-minutes` / `seconds` or `/uhc regen time`.
+- **Initial protection:** 30 seconds without damage.
+- **Tracker:** craft a player head with a compass. Right click shows the closest enemy.
+- **Anti-camping:** a team that stays within 30 blocks for 5 minutes (with PvP on) is revealed.
+- **Victory:** the surviving members of the winning team get fireworks.
+- **Automatic teams:** set `teams.auto-on-start: true`.
+- **Saving:** the game is saved every 5 seconds. After a restart use `/uhc resume`. TimeBomb countdowns and
+  combat log are not restored.
 
 ## Scoreboard
 
-Everything is edited in `config.yml`, under the `scoreboard` section: enable/hide, refresh rate, title, lines, texts, and colors. Placeholders are listed in the same file. Applies with `/uhc reload`.
+Edit the `scoreboard` section of `config.yml`: title, refresh rate, colors, lines and texts. The available
+placeholders are listed in the file. `%regen_timer%` shows the regeneration countdown.
 
-## Build
+## Building
 
-`mvn package` (Java 21). The code in `src/` was reconstructed from the 1.4.0 `.jar`, so it does not preserve the original comments.
+`mvn package` with Java 21.
 
-## Changelog
+## Version history
+
+### 1.5.1
+- Added `/uhc help`, available to every player.
+- Added the natural regeneration timer, its on-screen warning and `/uhc regen time`.
+- `/lb` is back.
+- New console, join and `/uhc version` messages showing the plugin and server versions.
+- Fixed the custom border and PvP texts in `scoreboard.texts`.
+- README in English and Spanish.
 
 ### 1.5.0
-
-**Added**
-
-* `/uhc pvp time`, `/uhc check`, `/uhc resume`, and `/uhc teams random`.
-* `/uhc party start|stop|reset` (replaces `/uhc start` and `/uhc stop`).
-* `/team disband` and `/team leader`; warning when disbanding a team.
-* Spectator menu (`/spec`), tracker, initial protection, and anti-camping.
-* Automatic teams on start (optional).
-* Match saving.
-* Fireworks for surviving winners.
-
-**Changed**
-
-* Leaders can no longer use `/team leave`.
-* Teams locked during a match.
-* Team names must be at least 3 characters.
-* Random TP separates teams from one another (`tp-min-team-distance`).
-* `/leaderboard kills` shows kills only; KDR and `/leaderboard kdr` were removed.
-* Customizable scoreboard in `config.yml`.
-* New tracker message with direction, arrow, distance, and height.
-* Leaderboard opens only with `/leaderboard` (no `/leaderboards`, `/lb`, or `/top`).
-
-**Fixed**
-
-* `/uhc party reset` clears the scoreboard left stuck after a match ends.
-* Killing a player no longer clears your combat log.
-* Combat log and pending reconnections are cleared when a match ends.
-* Removed old UHCCore files inside the `.jar`.
+- `/uhc party start|stop|reset`, `/uhc check`, `/uhc resume`, `/uhc teams random` and `/uhc pvp time`.
+- `/team disband` and `/team leader`. Leaders can no longer use `/team leave`.
+- Teams locked during a game; names need at least 3 characters.
+- Spectator menu, tracker, initial protection, anti-camping, game saving and victory fireworks.
+- Teams are kept apart in the random teleport.
+- The ranking shows kills only.
+- Configurable scoreboard.
+- Fixed the scoreboard staying stuck after a game and killers losing their combat timer.
 
 ### 1.4.0
-
-* Base version.
+- Base version.

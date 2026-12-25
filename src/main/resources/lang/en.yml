@@ -4,6 +4,7 @@
 prefix: "&6[UHC] &r"
 
 general:
+  no-permission: "&cYou do not have permission to use that command."
   players-only: "&cOnly players can use this command."
   reloaded: "&aConfiguration and language reloaded."
   enabled: "&aENABLED"
@@ -53,7 +54,7 @@ team:
     - "&f/team info [team] &7- Members of a team"
     - "&f/tl &7- Share your coordinates with your team"
     - "&f/tc [message] &7- Team chat"
-    - "&f/leaderboard kills &7- Kills leaderboard"
+    - "&f/lb kills &7- Kills leaderboard"
     - "&f/spec &7- Spectator menu"
   name-taken: "&cA team with that name already exists."
   not-in-team: "&cYou are not in a team."
@@ -109,21 +110,9 @@ team:
   tl-share: "{color}[{team}] &f{player} &7is at &f{x}, {y}, {z} &7({world})"
 
 uhc:
-  commands:
-    - "&eAdmin commands:"
-    - "&f/uhc party <start|stop|reset> &7- Start, stop or reset the game"
-    - "&f/uhc check &7- What is missing before starting"
-    - "&f/uhc resume &7- Continue the saved game"
-    - "&f/uhc teams random [size] &7- Make random teams"
-    - "&f/uhc pvp <on|off> &7- Enable or disable PvP"
-    - "&f/uhc pvp time <time> &7- When PvP is enabled (30s, 10m)"
-    - "&f/uhc tprandom &7- Random teleport by teams"
-    - "&f/uhc scenario <cutclean|timebomb> [on|off] &7- Scenarios"
-    - "&f/uhc border <start|speed> <time> | size | center | reset &7- Border"
-    - "&f/uhc regen <on|off> &7- Natural regeneration"
-    - "&f/uhc reset <kills|teams> &7- Reset kills or teams"
-    - "&f/uhc reload &7- Reload the configuration"
-    - "&f/uhc version &7- Plugin version"
+  version-info:
+    - "&6&lNeoUHC &f{version}"
+    - "&7Server: &f{server}"
   party-usage: "&cUsage: /uhc party <start|stop|reset>"
   party-reset: "&aGame and scoreboard reset. Teams are kept."
   pvp-status-time: "&ePvP is currently {state}&e. It is enabled &f{time} &eafter the start. Use /uhc pvp <on|off|time>."
@@ -157,11 +146,8 @@ uhc:
   border-start-idle: "&aThe border will start moving &f{time} &aafter the game starts."
   border-speed-running: "&aThe border will reach its final size in &f{time} &afrom now."
   border-speed-idle: "&aThe border will take &f{time} &ato reach its final size."
-  regen-status: "&eNatural regeneration is {state}&e. Use &f/uhc regen on &eor &f/uhc regen off&e."
-  regen-usage: "&cUsage: /uhc regen <on|off>"
   regen-on: "&aNatural regeneration has been ENABLED."
   regen-off: "&cNatural regeneration has been DISABLED."
-  version: "&6NeoUHC &7v{version} &8| &7Server {minecraft}"
 
 game:
   already-running-party: "&cA game is already in progress. Use /uhc party stop to stop it."
@@ -221,24 +207,27 @@ tab:
   format: "{prefix}&f{player} &f{hearts}&c❤"
 
 join:
-  welcome:
-    - "&8&m                                   "
-    - "&6&lNeoUHC &7v{version}"
-    - "&7Use &f/team &7to manage your team, &f/tl &7for your teammates' coordinates and &f/leaderboard kills &7for the leaderboards."
-    - "&8&m                                   "
+  banner:
+    - "&8&m                                        "
+    - "  &6&lNeoUHC &f{version}"
+    - "  &7Server: &f{server}"
+    - "  &7Type &e/uhc help &7to see your commands."
+    - "&8&m                                        "
 
 scoreboard:
+  regen-on: "%c_on%On"
+  regen-off: "%c_off%Off"
   # Lines from top to bottom (max 15). "" = blank line. Colors are set in config.yml > scoreboard.colors
   # (%c_label% %c_value% %c_team% %c_on% %c_off% %c_member_on% %c_member_off% %c_muted%).
   # Placeholders:
   #   %player% %kills% %team% %online%
   #   %team_members%   (must be alone on its line) your teammates, one per line
   #   %pvp%            PvP state             %pvp_timer%     time left until PvP
-  #   %time%           game time             %border_timer%  time left until the border shrinks
+  #   %time%  %regen_timer%  game time             %border_timer%  time left until the border shrinks
   #   %alive%          players alive         %alive_teams%   teams alive
   #   %border_radius% %border_min_x% %border_max_x% %border_min_z% %border_max_z%
   #   %border_center_x% %border_center_z% %border_distance%
-  lines:
+  sidebar:
     - "&8&m                      "
     - "&6&l» %c_label%Kills: %c_value%%kills%"
     - "&6&l» %c_label%Team: %c_team%%team%"
@@ -246,6 +235,7 @@ scoreboard:
     - "&8&m                      "
     - "&6&l» %c_label%Time: %c_value%%time%"
     - "&6&l» %c_label%PvP: %pvp%"
+    - "&6&l» %c_label%Regen: %c_value%%regen_timer%"
     - "&6&l» %c_label%Border in: %c_value%%border_timer%"
     - "&8&m                      "
     - "&6&l» %c_label%Alive: %c_value%%alive% %c_muted%| %c_label%Teams: %c_value%%alive_teams%"
@@ -326,3 +316,53 @@ tracker:
 anti-camp:
   warning: "&cMove: your position will be revealed in {time}."
   reveal: "&c{player} [{team}] is camping at &f{x}, {y}, {z} &7({world})&c!"
+
+help:
+  players:
+    - "&6&lYour commands"
+    - "&e/team create <name> &7- Create a team"
+    - "&e/team invite <player> &7- Invite (leader)"
+    - "&e/team accept &7- Accept an invitation"
+    - "&e/team leave &7- Leave your team"
+    - "&e/team disband &7- Disband the team (leader)"
+    - "&e/team leader <player> &7- Pass the leadership"
+    - "&e/team kick|rename|color &7- Manage the team (leader)"
+    - "&e/team list &7- List the teams"
+    - "&e/team info [team] &7- Show a team"
+    - "&e/tc [message] &7- Team chat"
+    - "&e/tl &7- Send your coordinates to the team"
+    - "&e/lb kills &7- Kill ranking"
+    - "&e/spec &7- Spectator menu"
+    - "&e/uhc help &7- This help"
+    - "&e/uhc version &7- Plugin and server version"
+  admin:
+    - "&6&lAdmin"
+    - "&e/uhc party start|stop|reset &7- Run the game"
+    - "&e/uhc check &7- Check before starting"
+    - "&e/uhc resume &7- Continue the saved game"
+    - "&e/uhc teams random [size] &7- Random teams"
+    - "&e/uhc pvp on|off|time <time> &7- PvP"
+    - "&e/uhc regen on|off|time <time> &7- Regeneration"
+    - "&e/uhc border start|speed|size|center|reset &7- Border"
+    - "&e/uhc scenario <name> [on|off] &7- Scenarios"
+    - "&e/uhc tprandom &7- Spread the teams"
+    - "&e/uhc reset kills|teams &7- Clear kills or teams"
+    - "&e/uhc reload &7- Reload the configuration"
+
+regen:
+  title: "&c&lNO REGENERATION"
+  subtitle: "&eFrom now on only apples and potions heal you"
+  status: "&eNatural regeneration: {state}&e. In a game it turns off after &f{time}&e."
+  usage: "&cUsage: /uhc regen <on|off|time <time>>"
+  time-running: "&aRegeneration turns off in &f{time}&a."
+  time-idle: "&aRegeneration turns off &f{time} &aafter the game starts."
+
+console:
+  enabled:
+    - "&8&m----------------------------------------"
+    - "  &6&lNeoUHC &f{version} &aenabled"
+    - "  &7Server: &f{server}"
+    - "  &7Language: &f{language}"
+    - "&8&m----------------------------------------"
+  disabled:
+    - "&6NeoUHC &f{version} &7disabled. See you next game!"

@@ -76,11 +76,7 @@ public final class NeoUHC extends JavaPlugin {
       this.bind("tl", teamCommand);
       this.bind("leaderboard", new LeaderboardCommand(this));
       this.scoreboard.start();
-      String version = this.getDescription().getVersion();
-      this.getLogger().info("==============================================");
-      this.getLogger().info(" NeoUHC v" + version + " enabled");
-      this.getLogger().info(" Language: " + this.getConfig().getString("language", "en") + " | Server: " + this.getServer().getBukkitVersion());
-      this.getLogger().info("==============================================");
+      this.console("console.enabled");
    }
 
    public void onDisable() {
@@ -108,10 +104,23 @@ public final class NeoUHC extends JavaPlugin {
          this.combatLog.shutdown();
       }
 
-      this.getLogger().info("NeoUHC v" + this.getDescription().getVersion() + " disabled");
+      this.console("console.disabled");
       if (this.goldenHeadKey != null) {
          Bukkit.removeRecipe(this.goldenHeadKey);
       }
+   }
+
+   private void console(String key) {
+      String language = this.getConfig().getString("language", "en");
+
+      for (String line : this.lang.list(key, "version", this.version(), "server", this.serverName(), "language", language)) {
+         this.getServer().getConsoleSender().sendMessage(color(line));
+      }
+   }
+
+   public String serverName() {
+      String version = this.getServer().getBukkitVersion().split("-")[0].replaceAll("\\.build.*", "");
+      return this.getServer().getName() + " " + version;
    }
 
    private void bind(String name, TabExecutor handler) {
@@ -232,11 +241,11 @@ public final class NeoUHC extends JavaPlugin {
    }
 
    public boolean naturalRegenAllowed() {
-      return this.regenOverride != null ? this.regenOverride : !this.getConfig().getBoolean("game.disable-natural-regen", true) || !this.game.isActive();
+      return this.regenOverride != null ? this.regenOverride : !this.game.isRegenDisabled();
    }
 
    public int getKills(UUID id) {
-      return (Integer)this.kills.getOrDefault(id, 0);
+      return this.kills.getOrDefault(id, 0);
    }
 
    public void addKill(UUID id) {
@@ -249,7 +258,7 @@ public final class NeoUHC extends JavaPlugin {
    }
 
    public int getDeaths(UUID id) {
-      return (Integer)this.deaths.getOrDefault(id, 0);
+      return this.deaths.getOrDefault(id, 0);
    }
 
    public void addDeath(UUID id) {
@@ -272,7 +281,7 @@ public final class NeoUHC extends JavaPlugin {
       }
 
       meta.setDisplayName(ChatColor.RESET + color(this.tr("head.name", "player", playerName)));
-      meta.addItemFlags(new ItemFlag[]{ItemFlag.HIDE_ADDITIONAL_TOOLTIP});
+      meta.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
       head.setItemMeta(meta);
       return head;
    }
@@ -310,7 +319,7 @@ public final class NeoUHC extends JavaPlugin {
    private void registerGoldenHeadRecipe() {
       if (this.getConfig().getBoolean("golden-head.enabled", true)) {
          ShapedRecipe recipe = new ShapedRecipe(this.goldenHeadKey, this.createGoldenHead());
-         recipe.shape(new String[]{"GGG", "GHG", "GGG"});
+         recipe.shape("GGG", "GHG", "GGG");
          recipe.setIngredient('G', Material.GOLD_INGOT);
          recipe.setIngredient('H', Material.PLAYER_HEAD);
          Bukkit.addRecipe(recipe);

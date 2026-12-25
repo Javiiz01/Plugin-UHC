@@ -11,7 +11,6 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
-/** Reveals where a team is when none of its members leaves the same area for too long. */
 public final class AntiCamp {
    private final NeoUHC plugin;
    private final Map<String, Watch> watches = new HashMap<>();
@@ -24,7 +23,6 @@ public final class AntiCamp {
       this.watches.clear();
    }
 
-   /** Called once per second while the game runs. */
    public void tick(Set<UUID> alive) {
       if (!this.plugin.getConfig().getBoolean("anti-camp.enabled", true)
             || this.plugin.getConfig().getBoolean("anti-camp.only-with-pvp", true) && !this.plugin.isPvp()) {
@@ -57,7 +55,6 @@ public final class AntiCamp {
             Location now = p.getLocation();
             if (anchor != null && (!now.getWorld().equals(anchor.getWorld())
                   || Math.hypot(now.getX() - anchor.getX(), now.getZ() - anchor.getZ()) > radius)) {
-               // Someone moved away: the whole team starts again
                watch.anchors.clear();
                watch.seconds = 0L;
                break;

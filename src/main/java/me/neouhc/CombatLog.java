@@ -19,9 +19,9 @@ import org.bukkit.scheduler.BukkitTask;
 
 public final class CombatLog implements Listener {
    private final NeoUHC plugin;
-   private final Map<UUID, Long> until = new HashMap();
-   private final Map<UUID, UUID> opponent = new HashMap();
-   private final Map<UUID, Long> lastWarning = new HashMap();
+   private final Map<UUID, Long> until = new HashMap<>();
+   private final Map<UUID, UUID> opponent = new HashMap<>();
+   private final Map<UUID, Long> lastWarning = new HashMap<>();
    private BukkitTask task;
 
    public CombatLog(NeoUHC plugin) {
@@ -140,7 +140,7 @@ public final class CombatLog implements Listener {
          boolean actionbar = this.plugin.getConfig().getBoolean("combat-log.actionbar", true);
 
          for (Entry<UUID, Long> en : new ArrayList<Entry<UUID, Long>>(this.until.entrySet())) {
-            UUID id = (UUID)en.getKey();
+            UUID id = en.getKey();
             Player p = Bukkit.getPlayer(id);
             if ((Long)en.getValue() <= now) {
                this.until.remove(id);
@@ -187,8 +187,6 @@ public final class CombatLog implements Listener {
       this.until.remove(dead);
       this.opponent.remove(dead);
 
-      // Whoever was fighting the dead player KEEPS the combat timer; they are only
-      // released from the 1v1 link so they can be attacked by someone else.
       this.opponent.values().removeIf(dead::equals);
    }
 

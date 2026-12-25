@@ -19,8 +19,8 @@ import org.bukkit.entity.Player;
 public final class TeamManager {
    private static final long INVITE_MILLIS = 60000L;
    private final NeoUHC plugin;
-   private final Map<String, TeamManager.UHCTeam> teams = new LinkedHashMap<>();
-   private final Map<UUID, TeamManager.UHCTeam> byPlayer = new ConcurrentHashMap<>();
+   private final Map<String, UHCTeam> teams = new LinkedHashMap<>();
+   private final Map<UUID, UHCTeam> byPlayer = new ConcurrentHashMap<>();
    private final Map<UUID, TeamManager.Invite> invites = new HashMap<>();
    private final Set<UUID> chatMode = ConcurrentHashMap.newKeySet();
 
@@ -28,20 +28,20 @@ public final class TeamManager {
       this.plugin = plugin;
    }
 
-   public TeamManager.UHCTeam getTeam(UUID id) {
-      return (TeamManager.UHCTeam)this.byPlayer.get(id);
+   public UHCTeam getTeam(UUID id) {
+      return (UHCTeam)this.byPlayer.get(id);
    }
 
    public boolean sameTeam(UUID a, UUID b) {
-      TeamManager.UHCTeam t = (TeamManager.UHCTeam)this.byPlayer.get(a);
+      UHCTeam t = (UHCTeam)this.byPlayer.get(a);
       return t != null && t == this.byPlayer.get(b);
    }
 
-   public TeamManager.UHCTeam find(String name) {
-      return (TeamManager.UHCTeam)this.teams.get(name.toLowerCase());
+   public UHCTeam find(String name) {
+      return (UHCTeam)this.teams.get(name.toLowerCase());
    }
 
-   public Collection<TeamManager.UHCTeam> all() {
+   public Collection<UHCTeam> all() {
       return this.teams.values();
    }
 
@@ -52,19 +52,19 @@ public final class TeamManager {
    public String pendingInviteTeam(UUID id) {
       TeamManager.Invite inv = (TeamManager.Invite)this.invites.get(id);
       if (inv != null && inv.expiresAt() >= System.currentTimeMillis()) {
-         TeamManager.UHCTeam team = (TeamManager.UHCTeam)this.teams.get(inv.teamKey());
+         UHCTeam team = (UHCTeam)this.teams.get(inv.teamKey());
          return team == null ? null : team.name();
       } else {
          return null;
       }
    }
 
-   public String colorOf(TeamManager.UHCTeam team) {
+   public String colorOf(UHCTeam team) {
       return "&" + team.color();
    }
 
    public String rename(Player p, String newName) {
-      TeamManager.UHCTeam team = (TeamManager.UHCTeam)this.byPlayer.get(p.getUniqueId());
+      UHCTeam team = (UHCTeam)this.byPlayer.get(p.getUniqueId());
       if (team == null) {
          return this.plugin.tr("team.not-in-team");
       }
@@ -100,7 +100,7 @@ public final class TeamManager {
    }
 
    public String kick(Player leader, String targetName) {
-      TeamManager.UHCTeam team = (TeamManager.UHCTeam)this.byPlayer.get(leader.getUniqueId());
+      UHCTeam team = (UHCTeam)this.byPlayer.get(leader.getUniqueId());
       if (team == null) {
          return this.plugin.tr("team.not-in-team");
       }
@@ -144,7 +144,7 @@ public final class TeamManager {
    }
 
    public String setColor(Player p, char code) {
-      TeamManager.UHCTeam team = (TeamManager.UHCTeam)this.byPlayer.get(p.getUniqueId());
+      UHCTeam team = (UHCTeam)this.byPlayer.get(p.getUniqueId());
       if (team == null) {
          return this.plugin.tr("team.not-in-team");
       }
@@ -171,14 +171,14 @@ public final class TeamManager {
          return this.plugin.tr("team.name-taken");
       }
 
-      TeamManager.UHCTeam team = new TeamManager.UHCTeam(name, p.getUniqueId());
+      UHCTeam team = new UHCTeam(name, p.getUniqueId());
       this.teams.put(key, team);
       this.byPlayer.put(p.getUniqueId(), team);
       return null;
    }
 
    public String invite(Player leader, Player target) {
-      TeamManager.UHCTeam team = (TeamManager.UHCTeam)this.byPlayer.get(leader.getUniqueId());
+      UHCTeam team = (UHCTeam)this.byPlayer.get(leader.getUniqueId());
       if (team == null) {
          return this.plugin.tr("team.not-in-team");
       }
@@ -219,7 +219,7 @@ public final class TeamManager {
          return this.plugin.tr("team.already-in-team-now");
       }
 
-      TeamManager.UHCTeam team = (TeamManager.UHCTeam)this.teams.get(inv.teamKey());
+      UHCTeam team = (UHCTeam)this.teams.get(inv.teamKey());
       if (team == null) {
          return this.plugin.tr("team.team-gone");
       }
@@ -235,7 +235,7 @@ public final class TeamManager {
    }
 
    public String leave(Player p) {
-      TeamManager.UHCTeam team = (TeamManager.UHCTeam)this.byPlayer.get(p.getUniqueId());
+      UHCTeam team = (UHCTeam)this.byPlayer.get(p.getUniqueId());
       if (team == null) {
          return this.plugin.tr("team.not-in-team");
       }
@@ -310,7 +310,6 @@ public final class TeamManager {
       return this.plugin.tr("team.kick-not-member", "player", targetName);
    }
 
-   /** Puts the given players, in random order, into new teams of "size". Returns the number of teams made. */
    public int randomize(List<Player> players, int size) {
       List<Player> pool = new ArrayList<>(players);
       Collections.shuffle(pool);
@@ -369,7 +368,7 @@ public final class TeamManager {
       }
    }
 
-   private void removeMember(TeamManager.UHCTeam team, UUID id) {
+   private void removeMember(UHCTeam team, UUID id) {
       team.members().remove(id);
       this.byPlayer.remove(id);
       if (team.members().isEmpty()) {
@@ -379,7 +378,7 @@ public final class TeamManager {
       }
    }
 
-   public void broadcast(TeamManager.UHCTeam team, String message) {
+   public void broadcast(UHCTeam team, String message) {
       for (UUID id : team.members()) {
          Player member = Bukkit.getPlayer(id);
          if (member != null) {
@@ -402,7 +401,7 @@ public final class TeamManager {
    }
 
    public void sendTeamChat(Player p, String message) {
-      TeamManager.UHCTeam team = (TeamManager.UHCTeam)this.byPlayer.get(p.getUniqueId());
+      UHCTeam team = (UHCTeam)this.byPlayer.get(p.getUniqueId());
       if (team == null) {
          this.chatMode.remove(p.getUniqueId());
          this.plugin.send(p, this.plugin.tr("team.not-in-team"));

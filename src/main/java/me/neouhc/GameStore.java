@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import org.bukkit.configuration.file.YamlConfiguration;
 
-/** The file (plugins/NeoUHC/saved-game.yml) that lets a game continue with /uhc resume. */
 public final class GameStore {
    private final NeoUHC plugin;
 
@@ -30,7 +29,6 @@ public final class GameStore {
       File temp = new File(this.plugin.getDataFolder(), "saved-game.tmp");
 
       try {
-         // Written apart and then moved, so a crash never leaves half a file
          data.save(temp);
          Files.move(temp.toPath(), this.file().toPath(), StandardCopyOption.REPLACE_EXISTING);
       } catch (IOException ex) {

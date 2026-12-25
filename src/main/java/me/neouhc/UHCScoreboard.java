@@ -52,7 +52,6 @@ public final class UHCScoreboard {
       p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
    }
 
-   /** Throws away every scoreboard and builds them again from zero. */
    public void reset() {
       for (Player p : Bukkit.getOnlinePlayers()) {
          this.remove(p);
@@ -87,7 +86,7 @@ public final class UHCScoreboard {
    }
 
    public void update(Player p) {
-      Scoreboard sb = (Scoreboard)this.boards.computeIfAbsent(p.getUniqueId(), id -> this.create());
+      Scoreboard sb = this.boards.computeIfAbsent(p.getUniqueId(), id -> this.create());
       if (p.getScoreboard() != sb) {
          p.setScoreboard(sb);
       }
@@ -110,7 +109,7 @@ public final class UHCScoreboard {
             Team t = sb.getTeam("line" + i);
             if (t != null) {
                if (i < lines.size()) {
-                  String text = NeoUHC.color((String)lines.get(i));
+                  String text = NeoUHC.color(lines.get(i));
                   if (text.length() > 128) {
                      text = text.substring(0, 128);
                   }
@@ -128,7 +127,7 @@ public final class UHCScoreboard {
    private List<String> buildLines(Player p) {
       List<String> template = this.plugin.getConfig().getStringList("scoreboard.lines");
       if (template.isEmpty()) {
-         template = this.plugin.lang().list("scoreboard.lines");
+         template = this.plugin.lang().list("scoreboard.sidebar");
       }
 
       TeamManager.UHCTeam team = this.plugin.teams().getTeam(p.getUniqueId());
@@ -144,7 +143,7 @@ public final class UHCScoreboard {
       }
 
       if (out.size() > 15) {
-         out = new ArrayList(out.subList(0, 15));
+         out = new ArrayList<>(out.subList(0, 15));
       }
 
       List<String> colored = new ArrayList<>();
@@ -188,6 +187,7 @@ public final class UHCScoreboard {
       vars.put("%border_distance%", String.valueOf(dist));
       vars.put("%online%", String.valueOf(Bukkit.getOnlinePlayers().size()));
       vars.put("%time%", this.plugin.game().timeText());
+      vars.put("%regen_timer%", this.regenText());
       vars.put("%pvp_timer%", this.plugin.game().pvpTimerText());
       vars.put("%border_timer%", this.plugin.game().borderTimerText());
       vars.put("%alive%", String.valueOf(this.plugin.game().aliveCount()));
@@ -203,6 +203,17 @@ public final class UHCScoreboard {
       return vars;
    }
 
+   private String regenText() {
+      if (!this.plugin.naturalRegenAllowed()) {
+         return this.text("regen-off");
+      } else if (this.plugin.game().regenCountdownActive()) {
+         return this.plugin.game().regenRemainingText();
+      }
+
+      boolean alwaysOn = this.plugin.getRegenOverride() != null || !this.plugin.getConfig().getBoolean("game.disable-natural-regen", true);
+      return alwaysOn ? this.text("regen-on") : "--:--";
+   }
+
    private static String fill(String text, Map<String, String> vars) {
       String line = text;
 
@@ -213,8 +224,7 @@ public final class UHCScoreboard {
       return line;
    }
 
-   /** Text from config.yml (scoreboard.texts) or, if empty, from the language file. */
-   private String text(String key) {
+   String text(String key) {
       String custom = this.plugin.getConfig().getString("scoreboard.texts." + key, "");
       return custom == null || custom.isEmpty() ? this.plugin.tr("scoreboard." + key) : custom;
    }
@@ -249,8 +259,8 @@ public final class UHCScoreboard {
       String result = text;
 
       for (Entry<String, String[]> e : COLORS.entrySet()) {
-         String value = this.plugin.getConfig().getString("scoreboard.colors." + ((String[])e.getValue())[0], ((String[])e.getValue())[1]);
-         result = result.replace((CharSequence)e.getKey(), value);
+         String value = this.plugin.getConfig().getString("scoreboard.colors." + e.getValue()[0], e.getValue()[1]);
+         result = result.replace(e.getKey(), value);
       }
 
       return result;

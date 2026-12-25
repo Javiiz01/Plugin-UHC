@@ -71,7 +71,7 @@ public final class Lang {
          raw = this.fallback.getStringList(key);
       }
 
-      List<String> out = new ArrayList();
+      List<String> out = new ArrayList<>();
 
       for (String line : raw) {
          out.add(fill(line, kv));

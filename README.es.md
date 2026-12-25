@@ -1,124 +1,116 @@
-# NeoUHC 1.5.0
+# NeoUHC
 
-Plugin UHC para Minecraft 1.21 (Spigot/Paper, Java 21): equipos, scoreboard, temporizadores,
-combat log, escenarios, espectador, rastreador y guardado de partidas.
+Plugin UHC para Minecraft 1.21 (Spigot / Paper, Java 21). Equipos, scoreboard, temporizadores, combat log,
+escenarios, menú de espectador y guardado de partidas.
+
+English version: [README.md](README.md)
 
 ## Instalación
 
 1. Apaga el servidor.
-2. En `plugins/`.
-3. Copia `NeoUHC-1.5.0.jar` y enciende el servidor.
+2. Borra el jar anterior de NeoUHC en `plugins/`.
+3. Copia `NeoUHC-1.5.1.jar` y enciende el servidor.
 
-Si ya tenías NeoUHC, tu `config.yml` se conserva: las opciones nuevas funcionan con sus valores por
-defecto, pero no aparecen escritas en el archivo. Para verlas, renombra `plugins/NeoUHC/config.yml`,
-reinicia y copia tus cambios al archivo nuevo. Para español usa `language: es`.
+Al actualizar se conserva tu `config.yml`. Las opciones nuevas funcionan con sus valores por defecto; para
+verlas en el archivo, renombra tu config, reinicia y copia tus cambios. Para español usa `language: es`.
 
-## Comandos de administración (`uhc.admin`)
+## Comandos
 
-| Comando | Qué hace |
+### Jugadores
+
+| Comando | Descripción |
 |---|---|
-| `/uhc party start` | Reparte, congela, cuenta atrás y empieza |
+| `/uhc help` | Comandos que puedes usar |
+| `/uhc version` | Versión del plugin y del servidor |
+| `/team create <nombre>` | Crear un equipo (3 a 16 caracteres) |
+| `/team invite <jugador>`, `/team accept` | Invitar y entrar |
+| `/team leave` | Salir del equipo (el líder usa `disband`) |
+| `/team disband` | Disolver el equipo (líder) |
+| `/team leader <jugador>` | Pasar el liderazgo (líder) |
+| `/team kick`, `rename`, `color` | Administrar tu equipo (líder) |
+| `/team list`, `/team info` | Ver los equipos |
+| `/tc`, `/tl` | Chat y coordenadas del equipo |
+| `/leaderboard kills` (`/lb`) | Ranking de kills |
+| `/spectate` (`/spec`) | Ir a los jugadores vivos (espectadores) |
+
+Con la partida en curso los equipos quedan bloqueados.
+
+### Administradores (`uhc.admin`, OP por defecto)
+
+| Comando | Descripción |
+|---|---|
+| `/uhc party start` | Reparte los equipos y empieza la partida |
 | `/uhc party stop` | Detiene la partida |
-| `/uhc party reset` | Reinicia partida, temporizadores, kills, PvP, borde y scoreboard (mantiene los equipos) |
-| `/uhc check` | Muestra qué falta antes de empezar |
+| `/uhc party reset` | Reinicia partida, tiempos, kills, borde y scoreboard (mantiene los equipos) |
+| `/uhc check` | Qué falta antes de empezar |
 | `/uhc resume` | Continúa una partida guardada |
-| `/uhc teams random [tamaño]` | Arma equipos al azar con quienes no tienen equipo |
+| `/uhc teams random [tamaño]` | Mete en equipos al azar a quienes no tienen |
 | `/uhc pvp <on\|off>` | Activa o desactiva el PvP |
-| `/uhc pvp time <tiempo>` | Cambia cuándo se activa el PvP (`30s`, `10m`, `1h`; un número solo son minutos). En partida cuenta desde ahora |
-| `/uhc tprandom` | Teletransporte aleatorio, cada equipo en un lugar distinto |
-| `/uhc scenario <cutclean\|timebomb> [on\|off]` | Activa o desactiva escenarios (ver abajo) |
-| `/uhc border ...` | Controla el borde |
-| `/uhc regen <on\|off>` | Regeneración natural |
-| `/uhc reset <kills\|teams>` | Reinicia kills o equipos |
-| `/uhc reload` / `/uhc version` | Recarga la configuración / muestra la versión |
+| `/uhc pvp time <tiempo>` | Cuándo se activa el PvP |
+| `/uhc regen <on\|off>` | Activa o desactiva la regeneración natural |
+| `/uhc regen time <tiempo>` | Cuándo se desactiva la regeneración natural |
+| `/uhc border <start\|speed\|size\|center\|reset>` | Control del borde |
+| `/uhc scenario <nombre> [on\|off]` | Escenarios |
+| `/uhc tprandom` | Teletransporte aleatorio por equipos |
+| `/uhc reset <kills\|teams>` | Borra kills o equipos |
+| `/uhc reload` | Recarga la configuración |
 
-## ¿Qué es `/uhc scenario`?
+Los tiempos se escriben como `30s`, `10m` o `1h`. Un número solo son minutos. En partida cuentan desde que
+usas el comando.
 
-Los **escenarios** son reglas especiales que cambian cómo se juega la partida. Este comando los
-enciende o apaga sin reiniciar el servidor.
+## Escenarios
+
+Los escenarios son reglas extra para la partida. `/uhc scenario` muestra cuáles están activos.
 
 | Escenario | Efecto |
 |---|---|
-| `cutclean` | Los minerales salen ya fundidos (hierro, oro, cobre, escombros ancestrales) y los animales sueltan la comida cocida |
-| `timebomb` | El cofre que queda al morir un jugador explota tras una cuenta atrás (30 s por defecto) |
+| `cutclean` | Los minerales salen fundidos y los animales sueltan la comida cocida |
+| `timebomb` | El cofre de la muerte explota a los 30 segundos |
 
-- `/uhc scenario` muestra cuáles están activos.
-- `/uhc scenario cutclean` lo cambia (si estaba activo lo apaga, y al revés).
-- `/uhc scenario timebomb off` lo apaga. El cambio dura hasta `/uhc reload` o un reinicio;
-  para dejarlo fijo edita `scenarios` en `config.yml`.
+`/uhc scenario cutclean` lo cambia; agrega `on` u `off` para fijarlo. El cambio dura hasta un reload o
+reinicio. Para que quede fijo, edita `scenarios` en `config.yml`.
 
-## Comandos de jugadores
+## Funciones
 
-| Comando | Qué hace |
-|---|---|
-| `/team create <nombre>` | Crea un equipo (3 a 16 caracteres) |
-| `/team invite <jugador>`, `/team accept` | Invitar y aceptar |
-| `/team leave` | Salir (el líder no puede: usa `disband`) |
-| `/team disband` | Disuelve el equipo (solo líder) |
-| `/team leader <jugador>` | Pasa el liderazgo (solo líder) |
-| `/team kick`, `rename`, `color`, `list`, `info` | Gestión del equipo |
-| `/tc`, `/tl` | Chat de equipo y coordenadas |
-| `/leaderboard kills` | Top de kills |
-| `/spectate` (`/spec`) | Menú para espectadores: ir a los vivos y ver sus equipos |
-
-Con la partida en curso no se puede salir, disolver ni expulsar de un equipo.
-
-## Mecánicas
-
-- **Protección inicial:** 30 s sin daño tras la cuenta atrás (`game.protection-seconds`).
-- **Combat log:** al matar a alguien conservas tu tiempo en combate.
-- **Rastreador:** cabeza de jugador + brújula en la mesa de crafteo. Clic derecho muestra al
-  enemigo más cercano en tu dimensión: coordenadas, distancia, altura y una flecha que indica hacia
-  dónde ir según hacia dónde miras (espera de 30 s).
-- **Anti-camping:** si un equipo no sale de un radio de 30 bloques durante 5 minutos (con PvP activo),
-  se anuncia su ubicación. Avisa 1 minuto antes.
-- **Victoria:** solo los integrantes del equipo ganador que sigan vivos reciben fuegos artificiales
-  (no hacen daño).
-- **Equipos automáticos:** con `teams.auto-on-start: true` se arman al empezar.
-
-## Guardar y reanudar
-
-La partida se guarda cada 5 segundos en `plugins/NeoUHC/saved-game.yml`. Tras un cierre, usa
-`/uhc resume`. Quien no haya vuelto tiene el tiempo normal de reconexión. No se recuperan las cuentas
-atrás de TimeBomb ni el combat log. Empezar otra partida, `party stop` o `party reset` borran el guardado.
+- **Temporizador de regeneración:** se desactiva 10 minutos después de empezar. La scoreboard muestra la
+  cuenta atrás y un título avisa a todos. Se configura con `game.regen-disable-minutes` / `seconds` o
+  `/uhc regen time`.
+- **Protección inicial:** 30 segundos sin daño.
+- **Rastreador:** cabeza de jugador con brújula. Clic derecho muestra al enemigo más cercano.
+- **Anti-camping:** si un equipo no sale de 30 bloques durante 5 minutos (con PvP activo), se revela.
+- **Victoria:** los integrantes vivos del equipo ganador reciben fuegos artificiales.
+- **Equipos automáticos:** pon `teams.auto-on-start: true`.
+- **Guardado:** la partida se guarda cada 5 segundos. Tras un reinicio usa `/uhc resume`. No se recuperan
+  las cuentas atrás de TimeBomb ni el combat log.
 
 ## Scoreboard
 
-Todo se edita en `config.yml`, sección `scoreboard`: activar/ocultar, velocidad de refresco, título,
-líneas, textos y colores. Los placeholders están listados en el mismo archivo. Aplica con `/uhc reload`.
+Edita la sección `scoreboard` de `config.yml`: título, refresco, colores, líneas y textos. Los placeholders
+están listados en el archivo. `%regen_timer%` muestra la cuenta atrás de regeneración.
 
 ## Compilar
 
-`mvn package` (Java 21). El código de `src/` se reconstruyó a partir del `.jar` 1.4.0, por lo que no
-conserva los comentarios originales.
+`mvn package` con Java 21.
 
 ## Historial de versiones
 
+### 1.5.1
+- Nuevo `/uhc help`, para todos los jugadores.
+- Temporizador de regeneración natural, aviso en pantalla y `/uhc regen time`.
+- Vuelve `/lb`.
+- Nuevos mensajes de consola, de entrada y de `/uhc version` con la versión del plugin y del servidor.
+- Corregidos los textos personalizados de borde y PvP en `scoreboard.texts`.
+- README en inglés y español.
+
 ### 1.5.0
-**Nuevo**
-- `/uhc pvp time`, `/uhc check`, `/uhc resume` y `/uhc teams random`.
-- `/uhc party start|stop|reset` (reemplaza a `/uhc start` y `/uhc stop`).
-- `/team disband` y `/team leader`; aviso al disolver un equipo.
-- Menú de espectador (`/spec`), rastreador, protección inicial y anti-camping.
-- Equipos automáticos al empezar (opcional).
-- Guardado de la partida.
-- Fuegos artificiales para los ganadores que sigan vivos.
-
-**Cambios**
-- El líder ya no puede usar `/team leave`.
-- Equipos bloqueados durante la partida.
-- Nombres de equipo de al menos 3 caracteres.
-- El TP aleatorio separa a los equipos entre sí (`tp-min-team-distance`).
-- `/leaderboard kills` muestra solo las kills; se eliminaron el KDR y `/leaderboard kdr`.
-- Scoreboard personalizable desde `config.yml`.
-- Nuevo mensaje del rastreador, con dirección, flecha, distancia y altura.
-- El ranking se abre solo con `/leaderboard` (sin `/leaderboards`, `/lb` ni `/top`).
-
-**Correcciones**
-- `/uhc party reset` limpia la scoreboard que quedaba pegada al terminar.
-- Matar a un jugador ya no quita tu combat log.
-- Al terminar la partida se limpian el combat log y las reconexiones pendientes.
-- Eliminados los archivos antiguos de UHCCore dentro del `.jar`.
+- `/uhc party start|stop|reset`, `/uhc check`, `/uhc resume`, `/uhc teams random` y `/uhc pvp time`.
+- `/team disband` y `/team leader`. El líder ya no puede usar `/team leave`.
+- Equipos bloqueados en partida; nombres de al menos 3 caracteres.
+- Menú de espectador, rastreador, protección inicial, anti-camping, guardado y fuegos artificiales.
+- Los equipos quedan separados en el teletransporte aleatorio.
+- El ranking muestra solo kills.
+- Scoreboard configurable.
+- Corregida la scoreboard pegada al terminar y la pérdida del combat log al matar.
 
 ### 1.4.0
 - Versión base.

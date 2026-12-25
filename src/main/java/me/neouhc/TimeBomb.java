@@ -108,7 +108,7 @@ public final class TimeBomb {
    public void spawn(String victimName, Location loc, List<ItemStack> loot, ItemStack head, PlayerProfile profile, boolean explode) {
       final World w = loc.getWorld();
       if (w != null) {
-         List<ItemStack> remaining = new ArrayList();
+         List<ItemStack> remaining = new ArrayList<>();
 
          for (ItemStack it : loot) {
             if (it != null && !it.getType().isAir()) {
@@ -131,7 +131,7 @@ public final class TimeBomb {
             }
          }
 
-         final List<Block> chests = new ArrayList();
+         final List<Block> chests = new ArrayList<>();
          if (west != null) {
             placeDouble(west, east);
             chests.add(west);
@@ -174,7 +174,7 @@ public final class TimeBomb {
 
             org.bukkit.block.Chest half = (org.bukkit.block.Chest)c.getState();
             Map<Integer, ItemStack> left = half.getBlockInventory().addItem((ItemStack[])remaining.toArray(new ItemStack[0]));
-            remaining = new ArrayList(left.values());
+            remaining = new ArrayList<>(left.values());
          }
 
          for (ItemStack it : remaining) {

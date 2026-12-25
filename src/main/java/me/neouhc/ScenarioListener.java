@@ -33,8 +33,8 @@ import org.bukkit.potion.PotionEffectType;
 
 public final class ScenarioListener implements Listener {
    private final NeoUHC plugin;
-   private final Map<UUID, Long> goldenHeadReady = new HashMap();
-   private final Map<UUID, Long> lastCooldownMessage = new HashMap();
+   private final Map<UUID, Long> goldenHeadReady = new HashMap<>();
+   private final Map<UUID, Long> lastCooldownMessage = new HashMap<>();
 
    public ScenarioListener(NeoUHC plugin) {
       this.plugin = plugin;

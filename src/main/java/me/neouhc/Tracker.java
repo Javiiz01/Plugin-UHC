@@ -23,7 +23,6 @@ import org.bukkit.inventory.ShapelessRecipe;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
-/** Player head + compass = a tracker that tells where the closest enemy is. */
 public final class Tracker implements Listener {
    private final NeoUHC plugin;
    private final NamespacedKey key;
@@ -136,12 +135,10 @@ public final class Tracker implements Listener {
       p.setCompassTarget(to);
    }
 
-   /** Compass heading of the target: 0 = south, then clockwise in steps of 45 degrees. */
    static int heading(double dx, double dz) {
       return Math.floorMod((int)Math.round(Math.toDegrees(Math.atan2(-dx, dz)) / 45.0), 8);
    }
 
-   /** Arrow relative to where the player is looking. */
    static String arrow(float yaw, double dx, double dz) {
       String[] arrows = {"\u2191", "\u2197", "\u2192", "\u2198", "\u2193", "\u2199", "\u2190", "\u2196"};
       double turn = Math.toDegrees(Math.atan2(-dx, dz)) - yaw;

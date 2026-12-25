@@ -19,15 +19,14 @@ public final class LeaderboardCommand implements TabExecutor {
       this.plugin = plugin;
    }
 
-   private List<LeaderboardCommand.Row> rows() {
-      // Players who only died appear with 0 kills
+   private List<Row> rows() {
       Set<UUID> ids = new HashSet<>(this.plugin.killsMap().keySet());
       ids.addAll(this.plugin.deathsMap().keySet());
-      List<LeaderboardCommand.Row> rows = new ArrayList<>();
+      List<Row> rows = new ArrayList<>();
 
       for (UUID id : ids) {
          String name = Bukkit.getOfflinePlayer(id).getName();
-         rows.add(new LeaderboardCommand.Row(name != null ? name : "???", this.plugin.getKills(id)));
+         rows.add(new Row(name != null ? name : "???", this.plugin.getKills(id)));
       }
 
       return rows;
@@ -35,7 +34,7 @@ public final class LeaderboardCommand implements TabExecutor {
 
    public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
       String type = args.length >= 1 ? args[0].toLowerCase(Locale.ROOT) : "kills";
-      List<LeaderboardCommand.Row> rows = this.rows();
+      List<Row> rows = this.rows();
       if (!type.equals("kills")) {
          this.plugin.msg(sender, "leaderboard.kills-usage");
          return true;
@@ -50,7 +49,7 @@ public final class LeaderboardCommand implements TabExecutor {
 
       int pos = 1;
 
-      for (LeaderboardCommand.Row r : rows) {
+      for (Row r : rows) {
          if (pos > 10) {
             break;
          }

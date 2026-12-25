@@ -44,10 +44,10 @@ public final class GameManager {
       Material.POINTED_DRIPSTONE
    );
    private final NeoUHC plugin;
-   private GameManager.State state = GameManager.State.IDLE;
+   private State state = State.IDLE;
    private World world;
    private final Set<UUID> alive = new LinkedHashSet<>();
-   private final Map<UUID, GameManager.Away> away = new HashMap<>();
+   private final Map<UUID, Away> away = new HashMap<>();
    private final Set<UUID> eliminatedAway = new HashSet<>();
    private final Map<UUID, Location> deathSpots = new HashMap<>();
    private final Set<UUID> deadSpectators = new HashSet<>();
@@ -66,6 +66,8 @@ public final class GameManager {
    private final Map<UUID, double[]> startBorders = new HashMap<>();
    private final AntiCamp antiCamp;
    private long protectionSeconds;
+   private long regenAt;
+   private boolean regenDone;
 
    public long cfgSeconds(String base, double defaultMinutes) {
       FileConfiguration c = this.plugin.getConfig();
@@ -98,7 +100,7 @@ public final class GameManager {
    }
 
    public boolean resetBorder(World w) {
-      double[] saved = (double[])this.startBorders.get(w.getUID());
+      double[] saved = this.startBorders.get(w.getUID());
       if (saved == null) {
          return false;
       }
@@ -106,7 +108,7 @@ public final class GameManager {
       WorldBorder b = w.getWorldBorder();
       b.setCenter(saved[0], saved[1]);
       b.setSize(saved[2]);
-      if (this.state == GameManager.State.RUNNING && w.equals(this.world)) {
+      if (this.state == State.RUNNING && w.equals(this.world)) {
          this.shrinkStarted = false;
          this.shrinkDone = false;
          this.shrinkAt = this.elapsed + this.cfgSeconds("border.shrink-start", 45.0);
@@ -115,20 +117,20 @@ public final class GameManager {
       return true;
    }
 
-   public GameManager.State state() {
+   public State state() {
       return this.state;
    }
 
    public boolean isActive() {
-      return this.state == GameManager.State.STARTING || this.state == GameManager.State.RUNNING;
+      return this.state == State.STARTING || this.state == State.RUNNING;
    }
 
    public boolean isFrozen(UUID id) {
-      return this.state == GameManager.State.STARTING && this.alive.contains(id);
+      return this.state == State.STARTING && this.alive.contains(id);
    }
 
    public boolean isStarting() {
-      return this.state == GameManager.State.STARTING;
+      return this.state == State.STARTING;
    }
 
    String teamKey(UUID id) {
@@ -137,7 +139,7 @@ public final class GameManager {
    }
 
    public int aliveCount() {
-      if (this.state != GameManager.State.IDLE) {
+      if (this.state != State.IDLE) {
          return this.alive.size();
       }
 
@@ -154,7 +156,7 @@ public final class GameManager {
 
    public int aliveTeamCount() {
       Set<String> keys = new HashSet<>();
-      if (this.state != GameManager.State.IDLE) {
+      if (this.state != State.IDLE) {
          for (UUID id : this.alive) {
             TeamManager.UHCTeam t = this.plugin.teams().getTeam(id);
             if (t != null) {
@@ -188,23 +190,23 @@ public final class GameManager {
       long h = s / 3600L;
       long m = s % 3600L / 60L;
       long sec = s % 60L;
-      return h > 0L ? String.format("%d:%02d:%02d", new Object[]{h, m, sec}) : String.format("%02d:%02d", new Object[]{m, sec});
+      return h > 0L ? String.format("%d:%02d:%02d", h, m, sec) : String.format("%02d:%02d", m, sec);
    }
 
    public String timeText() {
-      return this.state != GameManager.State.RUNNING && this.state != GameManager.State.ENDED ? "--:--" : fmt(this.elapsed);
+      return this.state != State.RUNNING && this.state != State.ENDED ? "--:--" : fmt(this.elapsed);
    }
 
    public String pvpTimerText() {
       if (this.plugin.isPvp()) {
-         return this.plugin.tr("scoreboard.pvp-timer-active");
+         return this.plugin.scoreboard().text("pvp-timer-active");
       } else {
-         return this.state == GameManager.State.RUNNING && !this.pvpAuto ? fmt(this.pvpAt - this.elapsed) : "--:--";
+         return this.state == State.RUNNING && !this.pvpAuto ? fmt(this.pvpAt - this.elapsed) : "--:--";
       }
    }
 
    public boolean pvpCountdownActive() {
-      return this.state == GameManager.State.RUNNING && !this.pvpAuto;
+      return this.state == State.RUNNING && !this.pvpAuto;
    }
 
    public String pvpRemainingText() {
@@ -212,12 +214,12 @@ public final class GameManager {
    }
 
    public String borderTimerText() {
-      if (this.state != GameManager.State.RUNNING) {
+      if (this.state != State.RUNNING) {
          return "--:--";
       } else if (!this.shrinkStarted) {
          return fmt(this.shrinkAt - this.elapsed);
       } else {
-         return !this.shrinkDone ? this.plugin.tr("scoreboard.border-shrinking") : this.plugin.tr("scoreboard.border-finished");
+         return !this.shrinkDone ? this.plugin.scoreboard().text("border-shrinking") : this.plugin.scoreboard().text("border-finished");
       }
    }
 
@@ -270,13 +272,15 @@ public final class GameManager {
       this.autoEnd = this.aliveGroupCount() >= 2;
       this.pvpAt = this.cfgSeconds("game.pvp-enable", 20.0);
       this.shrinkAt = this.cfgSeconds("border.shrink-start", 45.0);
+      this.regenAt = this.cfgSeconds("game.regen-disable", 10.0);
+      this.regenDone = false;
       this.shrinkDuration = Math.max(1L, this.cfgSeconds("border.shrink-duration", 30.0));
       this.pvpAuto = false;
       this.shrinkStarted = false;
       this.shrinkDone = false;
       this.elapsed = 0L;
       this.countdownLeft = Math.max(1, cfg.getInt("game.start-countdown", 10));
-      this.state = GameManager.State.STARTING;
+      this.state = State.STARTING;
       if (this.task != null) {
          this.task.cancel();
       }
@@ -307,7 +311,6 @@ public final class GameManager {
       }
    }
 
-   /** Online players without a team that would take part in the next game. */
    public List<Player> teamlessPlayers() {
       List<Player> out = new ArrayList<>();
 
@@ -328,29 +331,62 @@ public final class GameManager {
       return this.alive.contains(id);
    }
 
-   /** True while the initial invulnerability is running for this player. */
    public boolean isProtected(UUID id) {
-      return this.state == GameManager.State.RUNNING && this.elapsed < this.protectionSeconds && this.alive.contains(id);
+      return this.state == State.RUNNING && this.elapsed < this.protectionSeconds && this.alive.contains(id);
    }
 
-   /**
-    * Changes the time until PvP is enabled. Returns true when it applies to the game in progress
-    * (counted from now), false when it applies from the start of the next game.
-    */
    public boolean setPvpTime(long seconds) {
-      if (this.state == GameManager.State.RUNNING && !this.pvpAuto) {
+      if (this.state == State.RUNNING && !this.pvpAuto) {
          this.pvpAt = this.elapsed + seconds;
          return true;
       }
 
-      if (this.state == GameManager.State.STARTING) {
+      if (this.state == State.STARTING) {
          this.pvpAt = seconds;
       }
 
       return false;
    }
 
-   /** Cancels any game and leaves the plugin (and the scoreboard) as before starting. Teams are kept. */
+   private boolean regenTimerEnabled() {
+      return this.plugin.getConfig().getBoolean("game.disable-natural-regen", true);
+   }
+
+   public boolean isRegenDisabled() {
+      return this.isActive() && this.regenDone && this.regenTimerEnabled();
+   }
+
+   public boolean regenCountdownActive() {
+      return this.state == State.RUNNING && !this.regenDone && this.regenTimerEnabled() && this.plugin.getRegenOverride() == null;
+   }
+
+   public String regenRemainingText() {
+      return fmt(this.regenAt - this.elapsed);
+   }
+
+   public void announceRegenOff() {
+      if (this.state == State.RUNNING) {
+         this.regenDone = true;
+      }
+
+      this.plugin.broadcast(this.plugin.tr("uhc.regen-off"));
+      this.plugin.broadcastTitle(this.plugin.tr("regen.title"), this.plugin.tr("regen.subtitle"));
+      this.plugin.playSound("regen-disabled");
+   }
+
+   public boolean setRegenTime(long seconds) {
+      if (this.regenCountdownActive()) {
+         this.regenAt = this.elapsed + seconds;
+         return true;
+      }
+
+      if (this.state == State.STARTING) {
+         this.regenAt = seconds;
+      }
+
+      return false;
+   }
+
    public void reset() {
       if (this.task != null) {
          this.task.cancel();
@@ -361,7 +397,7 @@ public final class GameManager {
          this.resetBorder(this.world);
       }
 
-      this.state = GameManager.State.IDLE;
+      this.state = State.IDLE;
       this.alive.clear();
       this.away.clear();
       this.eliminatedAway.clear();
@@ -371,6 +407,7 @@ public final class GameManager {
       this.pvpAt = 0L;
       this.shrinkAt = 0L;
       this.protectionSeconds = 0L;
+      this.regenDone = false;
       this.pvpAuto = false;
       this.shrinkStarted = false;
       this.shrinkDone = false;
@@ -391,7 +428,7 @@ public final class GameManager {
    }
 
    public void stop() {
-      if (this.state != GameManager.State.IDLE) {
+      if (this.state != State.IDLE) {
          this.plugin.store().delete();
       }
 
@@ -407,7 +444,8 @@ public final class GameManager {
          border.setSize(border.getSize());
       }
 
-      this.state = GameManager.State.IDLE;
+      this.state = State.IDLE;
+      this.regenDone = false;
       this.alive.clear();
       this.away.clear();
       this.deathSpots.clear();
@@ -428,8 +466,8 @@ public final class GameManager {
    }
 
    private void tick() {
-      if (this.state != GameManager.State.STARTING) {
-         if (this.state == GameManager.State.RUNNING) {
+      if (this.state != State.STARTING) {
+         if (this.state == State.RUNNING) {
             this.elapsed++;
             if (this.protectionSeconds > 0L && this.elapsed == this.protectionSeconds) {
                this.plugin.broadcast(this.plugin.tr("game.protection-end"));
@@ -438,6 +476,10 @@ public final class GameManager {
             if (!this.pvpAuto && this.elapsed >= this.pvpAt) {
                this.pvpAuto = true;
                this.plugin.announcePvp(true);
+            }
+
+            if (this.regenCountdownActive() && this.elapsed >= this.regenAt) {
+               this.announceRegenOff();
             }
 
             if (!this.shrinkStarted && this.elapsed >= this.shrinkAt) {
@@ -449,7 +491,7 @@ public final class GameManager {
             }
 
             this.checkWin();
-            if (this.state == GameManager.State.RUNNING) {
+            if (this.state == State.RUNNING) {
                this.antiCamp.tick(this.alive);
                if (this.elapsed % 5L == 0L) {
                   this.save();
@@ -457,13 +499,18 @@ public final class GameManager {
             }
          }
       } else if (this.countdownLeft <= 0) {
-         this.state = GameManager.State.RUNNING;
+         this.state = State.RUNNING;
          this.elapsed = 0L;
          this.plugin.broadcastTitle(this.plugin.tr("game.go-title"), this.plugin.tr("game.go-subtitle"));
          this.plugin.broadcast(this.plugin.tr("game.started", "time", fmt(this.pvpAt)));
          this.plugin.playSound("start");
          if (this.protectionSeconds > 0L) {
             this.plugin.broadcast(this.plugin.tr("game.protection-start", "time", human(this.protectionSeconds)));
+         }
+
+         if (this.regenTimerEnabled() && this.regenAt <= 0L) {
+            this.regenDone = true;
+            this.plugin.broadcast(this.plugin.tr("uhc.regen-off"));
          }
 
          this.save();
@@ -490,11 +537,11 @@ public final class GameManager {
    }
 
    public boolean isBorderMoving() {
-      return this.state == GameManager.State.RUNNING && this.shrinkStarted && !this.shrinkDone;
+      return this.state == State.RUNNING && this.shrinkStarted && !this.shrinkDone;
    }
 
    public boolean hasBorderStarted() {
-      return this.state == GameManager.State.RUNNING && this.shrinkStarted;
+      return this.state == State.RUNNING && this.shrinkStarted;
    }
 
    public boolean setBorderSpeed(long seconds) {
@@ -515,7 +562,7 @@ public final class GameManager {
 
    public boolean setBorderStart(long seconds) {
       long secs = Math.max(0L, seconds);
-      if (this.state == GameManager.State.RUNNING) {
+      if (this.state == State.RUNNING) {
          this.shrinkAt = this.elapsed + secs;
          if (this.shrinkAt <= this.elapsed && !this.shrinkStarted) {
             this.startShrink();
@@ -523,7 +570,7 @@ public final class GameManager {
 
          return true;
       } else {
-         if (this.state == GameManager.State.STARTING) {
+         if (this.state == State.STARTING) {
             this.shrinkAt = secs;
          }
 
@@ -535,7 +582,7 @@ public final class GameManager {
 
    public void onDeath(Player p) {
       this.deathSpots.put(p.getUniqueId(), p.getLocation());
-      if (this.state == GameManager.State.RUNNING) {
+      if (this.state == State.RUNNING) {
          if (this.alive.remove(p.getUniqueId())) {
             this.away.remove(p.getUniqueId());
             Bukkit.getScheduler().runTask(this.plugin, () -> {
@@ -549,7 +596,7 @@ public final class GameManager {
    public void onRespawn(PlayerRespawnEvent e) {
       Player p = e.getPlayer();
       if (this.plugin.getConfig().getBoolean("game.spectator-on-death", true)) {
-         Location spot = (Location)this.deathSpots.get(p.getUniqueId());
+         Location spot = this.deathSpots.get(p.getUniqueId());
          if (spot != null && spot.getWorld() != null && spot.getY() > spot.getWorld().getMinHeight()) {
             e.setRespawnLocation(spot);
          }
@@ -580,11 +627,11 @@ public final class GameManager {
 
    public void onQuit(Player p, boolean combat, String opponent) {
       UUID id = p.getUniqueId();
-      boolean inGame = this.state == GameManager.State.RUNNING && this.alive.contains(id);
+      boolean inGame = this.state == State.RUNNING && this.alive.contains(id);
       if ((inGame || combat) && !this.away.containsKey(id)) {
          FileConfiguration cfg = this.plugin.getConfig();
          long limit = combat ? Math.max(0L, cfg.getLong("combat-log.reconnect-seconds", 60L)) : Math.max(0L, this.cfgSeconds("game.reconnect", 5.0));
-         this.away.put(id, new GameManager.Away(System.currentTimeMillis(), limit, p.getLocation().clone(), this.snapshot(p), combat));
+         this.away.put(id, new Away(System.currentTimeMillis(), limit, p.getLocation().clone(), this.snapshot(p), combat));
          if (combat) {
             this.plugin.broadcast(this.plugin.tr("game.away-combat", "player", p.getName(), "opponent", opponent != null ? opponent : "?", "time", fmt(limit)));
          } else {
@@ -628,16 +675,16 @@ public final class GameManager {
          long now = System.currentTimeMillis();
          boolean eliminated = false;
 
-         for (Entry<UUID, GameManager.Away> en : new ArrayList<Entry<UUID, GameManager.Away>>(this.away.entrySet())) {
-            GameManager.Away a = (GameManager.Away)en.getValue();
+         for (Entry<UUID, Away> en : new ArrayList<Entry<UUID, Away>>(this.away.entrySet())) {
+            Away a = en.getValue();
             long remaining = a.limit - (now - a.sinceMs) / 1000L;
             if (remaining <= 0L) {
-               this.eliminateAway((UUID)en.getKey(), a);
+               this.eliminateAway(en.getKey(), a);
                eliminated = true;
             } else {
                for (long mark : new long[]{60L, 30L, 10L}) {
                   if (remaining <= mark && mark < a.limit && a.announced.add(mark)) {
-                     String name = Bukkit.getOfflinePlayer((UUID)en.getKey()).getName();
+                     String name = Bukkit.getOfflinePlayer(en.getKey()).getName();
                      this.plugin
                         .broadcast(
                            this.plugin
@@ -655,7 +702,7 @@ public final class GameManager {
       }
    }
 
-   private void eliminateAway(UUID id, GameManager.Away a) {
+   private void eliminateAway(UUID id, Away a) {
       this.alive.remove(id);
       this.away.remove(id);
       this.eliminatedAway.add(id);
@@ -674,7 +721,7 @@ public final class GameManager {
    }
 
    private void checkWin() {
-      if (this.state == GameManager.State.RUNNING && this.autoEnd) {
+      if (this.state == State.RUNNING && this.autoEnd) {
          Set<String> teamsAlive = new HashSet<>();
 
          for (UUID id : this.alive) {
@@ -688,7 +735,7 @@ public final class GameManager {
    }
 
    private void endGame() {
-      this.state = GameManager.State.ENDED;
+      this.state = State.ENDED;
       if (this.task != null) {
          this.task.cancel();
          this.task = null;
@@ -712,7 +759,6 @@ public final class GameManager {
          String who = team != null ? this.plugin.tr("game.team-winner", "team", team.name()) : (names.isEmpty() ? "???" : (String)names.get(0));
          this.plugin.broadcast(this.plugin.tr("game.victory-chat", "winner", who, "players", String.join(", ", names)));
          this.plugin.broadcastTitle(this.plugin.tr("game.victory-title"), this.plugin.tr("game.victory-subtitle", "winner", who));
-         // Only the members of the winning team that are still alive get fireworks
          this.plugin.celebration().start(new ArrayList<>(this.alive));
       }
 
@@ -753,10 +799,6 @@ public final class GameManager {
       return count;
    }
 
-   /**
-    * Random safe spot at least "tp-min-team-distance" blocks away from the spots of the other teams.
-    * If the border is too small for that, the farthest candidate found is used.
-    */
    private Location randomLocation(World w, Collection<Location> taken) {
       WorldBorder border = w.getWorldBorder();
       Location c = border.getCenter();
@@ -765,7 +807,6 @@ public final class GameManager {
       double wanted = Math.max(0.0, this.plugin.getConfig().getDouble("tp-min-team-distance", 100.0));
       ThreadLocalRandom r = ThreadLocalRandom.current();
 
-      // Looking at the terrain loads chunks, so distances are checked first
       for (double min = wanted; ; min /= 2.0) {
          int looked = 0;
 
@@ -806,11 +847,8 @@ public final class GameManager {
       return true;
    }
 
-   // ---------------- Saving and resuming ----------------
-
-   /** Writes the running game to disk (nothing happens if there is no game running). */
    public void save() {
-      if (this.state != GameManager.State.RUNNING || this.world == null) {
+      if (this.state != State.RUNNING || this.world == null) {
          return;
       }
 
@@ -822,6 +860,9 @@ public final class GameManager {
       y.set("pvp", this.plugin.isPvp());
       y.set("protection", this.protectionSeconds);
       y.set("shrink-at", this.shrinkAt);
+      y.set("regen-at", this.regenAt);
+      y.set("regen-done", this.regenDone);
+      y.set("regen-override", this.plugin.getRegenOverride());
       y.set("shrink-duration", this.shrinkDuration);
       y.set("shrink-end-at", this.shrinkEndAt);
       y.set("shrink-started", this.shrinkStarted);
@@ -872,7 +913,6 @@ public final class GameManager {
       return out;
    }
 
-   /** Continues the saved game. Returns an error message, or null if it was resumed. */
    public String resume() {
       if (this.isActive()) {
          return this.plugin.tr("game.already-running-party");
@@ -897,6 +937,9 @@ public final class GameManager {
       this.pvpAuto = y.getBoolean("pvp-auto");
       this.protectionSeconds = y.getLong("protection");
       this.shrinkAt = y.getLong("shrink-at");
+      this.regenAt = y.getLong("regen-at");
+      this.regenDone = y.getBoolean("regen-done", true);
+      this.plugin.setRegenOverride(y.contains("regen-override") ? y.getBoolean("regen-override") : null);
       this.shrinkDuration = Math.max(1L, y.getLong("shrink-duration"));
       this.shrinkEndAt = y.getLong("shrink-end-at");
       this.shrinkStarted = y.getBoolean("shrink-started");
@@ -942,7 +985,6 @@ public final class GameManager {
             if (p != null) {
                p.setGameMode(GameMode.SURVIVAL);
             } else {
-               // Not back yet: same reconnection countdown as a normal disconnect
                List<ItemStack> loot = new ArrayList<>();
 
                for (Object item : saved.getList(key + ".items", new ArrayList<>())) {
@@ -956,7 +998,6 @@ public final class GameManager {
          }
       }
 
-      // Eliminated players who came back before the resume lose their inventory, as usual
       for (Player p : Bukkit.getOnlinePlayers()) {
          if (this.eliminatedAway.remove(p.getUniqueId())) {
             p.getInventory().clear();
@@ -969,7 +1010,7 @@ public final class GameManager {
          }
       }
 
-      this.state = GameManager.State.RUNNING;
+      this.state = State.RUNNING;
       this.plugin.setPvp(y.getBoolean("pvp"));
       if (this.task != null) {
          this.task.cancel();

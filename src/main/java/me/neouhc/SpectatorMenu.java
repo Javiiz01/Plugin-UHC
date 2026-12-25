@@ -21,7 +21,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
-/** /spectate: heads of the alive players, with their teams; click one to teleport. */
 public final class SpectatorMenu implements TabExecutor, Listener {
    private static final int PER_PAGE = 45;
    private final NeoUHC plugin;

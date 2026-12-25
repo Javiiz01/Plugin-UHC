@@ -1,9 +1,6 @@
-# ============================================================
-#  NeoUHC - configuration
-#  Use /uhc reload after editing (no restart needed).
-#  Exception: the golden head recipe is registered when the server starts.
-#  Texts, scoreboard lines and colors live in the language files: plugins/NeoUHC/lang/
-# ============================================================
+# NeoUHC
+# Apply changes with /uhc reload (the golden head and tracker recipes need a restart).
+# Messages and scoreboard lines are in plugins/NeoUHC/lang/
 
 # Language file to use: en (English) or es (Español).
 # You can add your own: create lang/<code>.yml and set the code here.
@@ -38,7 +35,7 @@ death-pike: true
 # Show the plugin version and a short message to players when they join
 join-message: true
 
-# ---------------- Teams ----------------
+# Teams
 team:
   # Seconds a team must wait between renames (/team rename)
   rename-cooldown-seconds: 30
@@ -47,7 +44,7 @@ teams:
   # true = on /uhc party start, players without a team are put in random teams
   auto-on-start: false
 
-# ---------------- Tab list ----------------
+# Tab list
 # Tab list format: [team] Nick 10 hearts, ping (the text is in the language file, key tab.format)
 tab:
   enabled: true
@@ -57,7 +54,7 @@ tab:
 # Show the team name before the player name in the chat
 chat-team-prefix: true
 
-# ---------------- Combat log ----------------
+# Combat log
 combat-log:
   enabled: true
   # Seconds a player stays "in combat" after hitting or being hit by another player
@@ -76,7 +73,7 @@ combat-log:
     # Also allow the teammates of your opponent to fight you
     allow-opponent-team: true
 
-# ---------------- Scoreboard ----------------
+# Scoreboard
 scoreboard:
   # false = hide the sidebar
   enabled: true
@@ -99,7 +96,7 @@ scoreboard:
   # Placeholders:
   #   %player% %kills% %deaths% %health% %ping% %x% %y% %z% %online%
   #   %team% %team_size% %team_members% (must be alone on its line)
-  #   %pvp% %pvp_timer% %time% %border_timer% %alive% %alive_teams%
+  #   %pvp% %pvp_timer% %time% %regen_timer% %border_timer% %alive% %alive_teams%
   #   %border_radius% %border_distance% %border_center_x% %border_center_z%
   #   %border_min_x% %border_max_x% %border_min_z% %border_max_z%
   # Example (delete "lines: []" and remove the # to use it):
@@ -120,16 +117,18 @@ scoreboard:
     pvp-timer-active: ""
     border-shrinking: ""
     border-finished: ""
+    regen-on: ""
+    regen-off: ""
     no-team: ""
     member-online: ""     # %player% = teammate
     member-offline: ""
     no-members: ""
 
-# ---------------- Team above the head and in the tab list ----------------
+# Team above the head and in the tab list
 nametag:
   enabled: true
 
-# ---------------- Game (/uhc party start) ----------------
+# Game (/uhc party start)
 game:
   # Countdown seconds (players are already spread out and frozen)
   start-countdown: 10
@@ -142,17 +141,20 @@ game:
   # Time a disconnected player has to come back before being eliminated
   reconnect-minutes: 5
   reconnect-seconds: 0
-  # Disable natural regeneration during the game (only golden apples and potions heal)
+  # Turn natural regeneration off during the game (only golden apples and potions heal)
   disable-natural-regen: true
+  # Time from the start until it turns off (0 = from the start). Also: /uhc regen time <time>
+  regen-disable-minutes: 10
+  regen-disable-seconds: 0
   # When a player dies they become a spectator (works in any moment, not only during a game).
-  # Set to false to let them respawn normally. /uhc start puts them back in the game.
+  # Set to false to let them respawn normally. /uhc party start puts them back in the game.
   spectator-on-death: true
   # Clear everyone's inventory when the game starts
   clear-inventory-on-start: false
   # Border size when the game starts. 0 = leave it as it is
   initial-border-size: 0
 
-# ---------------- Border ----------------
+# Border
 border:
   # Time from the start until the border starts shrinking (minutes + seconds are added together)
   shrink-start-minutes: 45
@@ -163,7 +165,7 @@ border:
   # Final border size (diameter, in blocks)
   final-size: 100
 
-# ---------------- Anti-camping ----------------
+# Anti-camping
 # If no member of a team leaves the same area for too long, their position is announced
 anti-camp:
   enabled: true
@@ -174,27 +176,28 @@ anti-camp:
   # The team is warned this many seconds before (0 = no warning)
   warning-seconds: 60
 
-# ---------------- Tracker ----------------
+# Tracker
 # Recipe: player head + compass. Right click shows the closest enemy.
 tracker:
   enabled: true
   cooldown-seconds: 30
 
-# ---------------- Victory ----------------
+# Victory
 victory-fireworks:
   enabled: true
   rounds: 8
 
-# ---------------- Sounds ----------------
+# Sounds
 # Use the Minecraft sound name (e.g. entity.ender_dragon.growl). Set "none" to mute.
 sounds:
   pvp-enabled: "entity.ender_dragon.growl"
   pvp-disabled: "block.note_block.pling"
   border-shrink: "entity.wither.spawn"
   countdown: "block.note_block.hat"
+  regen-disabled: "entity.wither.hurt"
   start: "entity.player.levelup"
 
-# ---------------- Scenarios ----------------
+# Scenarios
 # Can be changed live with /uhc scenario <name> [on|off]
 # (a change made by command lasts until the next /uhc reload or restart)
 scenarios:
@@ -215,7 +218,7 @@ timebomb:
   # Whether the explosion breaks blocks
   break-blocks: true
 
-# ---------------- Golden head ----------------
+# Golden head
 # Recipe: 8 gold ingots around a player head (in the center).
 # The result is a golden apple that also gives extra regeneration.
 golden-head:
@@ -226,7 +229,7 @@ golden-head:
   # 0 = level I, 1 = level II, 2 = level III
   regeneration-amplifier: 2
 
-# ---------------- Leaves ----------------
+# Leaves
 drops:
   golden-apple-chance: 0.02
   apple-chance: 0.05

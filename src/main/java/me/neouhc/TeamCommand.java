@@ -336,7 +336,7 @@ public final class TeamCommand implements TabExecutor {
    }
 
    private static List<String> filter(List<String> options, String prefix) {
-      List<String> out = new ArrayList();
+      List<String> out = new ArrayList<>();
 
       for (String o : options) {
          if (o.toLowerCase(Locale.ROOT).startsWith(prefix.toLowerCase(Locale.ROOT))) {
@@ -357,7 +357,7 @@ public final class TeamCommand implements TabExecutor {
       }
 
       if (args.length == 2 && args[0].equalsIgnoreCase("invite")) {
-         List<String> names = new ArrayList();
+         List<String> names = new ArrayList<>();
 
          for (Player online : Bukkit.getOnlinePlayers()) {
             if (this.plugin.teams().getTeam(online.getUniqueId()) == null) {
@@ -368,7 +368,7 @@ public final class TeamCommand implements TabExecutor {
          return filter(names, args[1]);
       } else if (args.length == 2 && (args[0].equalsIgnoreCase("kick") || args[0].equalsIgnoreCase("leader")) && sender instanceof Player kp) {
          TeamManager.UHCTeam mine = this.plugin.teams().getTeam(kp.getUniqueId());
-         List<String> names = new ArrayList();
+         List<String> names = new ArrayList<>();
          if (mine != null) {
             for (UUID id : mine.members()) {
                String n = Bukkit.getOfflinePlayer(id).getName();
@@ -380,7 +380,7 @@ public final class TeamCommand implements TabExecutor {
 
          return filter(names, args[1]);
       } else if (args.length == 2 && (args[0].equalsIgnoreCase("info") || args[0].equalsIgnoreCase("i"))) {
-         List<String> names = new ArrayList();
+         List<String> names = new ArrayList<>();
 
          for (TeamManager.UHCTeam team : this.plugin.teams().all()) {
             names.add(team.name());
