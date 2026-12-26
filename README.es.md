@@ -1,15 +1,23 @@
 # NeoUHC
 
-Plugin UHC para Minecraft 1.21 (Spigot / Paper, Java 21). Equipos, scoreboard, temporizadores, combat log,
-escenarios, menú de espectador y guardado de partidas.
+NeoUHC organiza una partida UHC completa en tu servidor: los jugadores forman equipos, se reparten por el
+mapa y luchan hasta que queda uno, mientras el plugin se encarga de los tiempos, el borde y la scoreboard.
 
 English version: [README.md](README.md)
+
+| | |
+|---|---|
+| Versión del plugin | 1.0.0 |
+| Servidores | Spigot, Paper, Purpur |
+| Minecraft | 1.21.x (compilado contra 1.21.11) |
+| Java | 21 o superior |
+| Idiomas | Inglés, español |
 
 ## Instalación
 
 1. Apaga el servidor.
 2. Borra el jar anterior de NeoUHC en `plugins/`.
-3. Copia `NeoUHC-1.5.1.jar` y enciende el servidor.
+3. Copia `NeoUHC-1.0.0.jar` y enciende el servidor.
 
 Al actualizar se conserva tu `config.yml`. Las opciones nuevas funcionan con sus valores por defecto; para
 verlas en el archivo, renombra tu config, reinicia y copia tus cambios. Para español usa `language: es`.
@@ -94,23 +102,5 @@ están listados en el archivo. `%regen_timer%` muestra la cuenta atrás de regen
 
 ## Historial de versiones
 
-### 1.5.1
-- Nuevo `/uhc help`, para todos los jugadores.
-- Temporizador de regeneración natural, aviso en pantalla y `/uhc regen time`.
-- Vuelve `/lb`.
-- Nuevos mensajes de consola, de entrada y de `/uhc version` con la versión del plugin y del servidor.
-- Corregidos los textos personalizados de borde y PvP en `scoreboard.texts`.
-- README en inglés y español.
-
-### 1.5.0
-- `/uhc party start|stop|reset`, `/uhc check`, `/uhc resume`, `/uhc teams random` y `/uhc pvp time`.
-- `/team disband` y `/team leader`. El líder ya no puede usar `/team leave`.
-- Equipos bloqueados en partida; nombres de al menos 3 caracteres.
-- Menú de espectador, rastreador, protección inicial, anti-camping, guardado y fuegos artificiales.
-- Los equipos quedan separados en el teletransporte aleatorio.
-- El ranking muestra solo kills.
-- Scoreboard configurable.
-- Corregida la scoreboard pegada al terminar y la pérdida del combat log al matar.
-
 ### 1.0.0
-- Versión base.
+- Primera versión.

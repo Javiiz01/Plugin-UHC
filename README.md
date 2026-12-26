@@ -1,15 +1,23 @@
 # NeoUHC
 
-UHC plugin for Minecraft 1.21 (Spigot / Paper, Java 21). Teams, scoreboard, timers, combat log,
-scenarios, spectator menu and game saving.
+NeoUHC runs a complete UHC match on your server: players form teams, spread across the map and fight
+until one team is left, while the plugin handles the timers, the border and the scoreboard.
 
 Spanish version: [README.es.md](README.es.md)
+
+| | |
+|---|---|
+| Plugin version | 1.0.0 |
+| Server software | Spigot, Paper, Purpur |
+| Minecraft | 1.21.x (built against 1.21.11) |
+| Java | 21 or newer |
+| Languages | English, Spanish |
 
 ## Installation
 
 1. Stop the server.
 2. Remove the old NeoUHC jar from `plugins/`.
-3. Add `NeoUHC-1.5.1.jar` and start the server.
+3. Add `NeoUHC-1.0.0.jar` and start the server.
 
 Your `config.yml` is kept when you update. New options work with their default values; to see them in the
 file, rename your config, restart and copy your changes over.
@@ -93,23 +101,5 @@ placeholders are listed in the file. `%regen_timer%` shows the regeneration coun
 
 ## Version history
 
-### 1.5.1
-- Added `/uhc help`, available to every player.
-- Added the natural regeneration timer, its on-screen warning and `/uhc regen time`.
-- `/lb` is back.
-- New console, join and `/uhc version` messages showing the plugin and server versions.
-- Fixed the custom border and PvP texts in `scoreboard.texts`.
-- README in English and Spanish.
-
-### 1.5.0
-- `/uhc party start|stop|reset`, `/uhc check`, `/uhc resume`, `/uhc teams random` and `/uhc pvp time`.
-- `/team disband` and `/team leader`. Leaders can no longer use `/team leave`.
-- Teams locked during a game; names need at least 3 characters.
-- Spectator menu, tracker, initial protection, anti-camping, game saving and victory fireworks.
-- Teams are kept apart in the random teleport.
-- The ranking shows kills only.
-- Configurable scoreboard.
-- Fixed the scoreboard staying stuck after a game and killers losing their combat timer.
-
 ### 1.0.0
-- Base version.
+- First release.

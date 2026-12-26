@@ -1,5 +1,5 @@
 name: NeoUHC
-version: 1.5.1
+version: 1.0.0
 main: me.neouhc.NeoUHC
 api-version: '1.21'
 description: Plugin UHC con equipos, scoreboard, temporizadores, combat log, escenarios y mas.

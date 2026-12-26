@@ -6,7 +6,7 @@
 
     <groupId>me.neouhc</groupId>
     <artifactId>NeoUHC</artifactId>
-    <version>1.5.1</version>
+    <version>1.0.0</version>
     <packaging>jar</packaging>
 
     <properties>
